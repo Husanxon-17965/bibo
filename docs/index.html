@@ -321,18 +321,18 @@
   <section id="smart">
     <div class="wrap">
       <p class="eyebrow">Smart listening</p>
-      <h2>The mic is off while you ride</h2>
-      <p class="lead">BIBO doesn't listen all day. Once your ride is paid, the microphone switches off, and it comes back on only when you get off the bus.</p>
+      <h2>The mic is on only at the bus stop</h2>
+      <p class="lead">BIBO doesn't listen all day. The microphone turns on when you reach a bus stop, switches off once your ride is paid, and stays off at home, at work and on the street.</p>
       <div class="grid-4 timeline">
         <div class="card">
-          <div class="state"><span class="dot on" aria-hidden="true"></span>Mic on</div>
-          <h3>Waiting for a bus</h3>
-          <p>BIBO listens for the bus signal, and only for that.</p>
+          <div class="state"><span class="dot" aria-hidden="true"></span>Mic off</div>
+          <h3>Away from bus stops</h3>
+          <p>At home, at work or walking down the street, the mic stays off.</p>
         </div>
         <div class="card">
           <div class="state"><span class="dot on" aria-hidden="true"></span>Mic on</div>
-          <h3>You board and confirm</h3>
-          <p>The doors close, your phone hears the bus, and you tap Confirm.</p>
+          <h3>At the bus stop</h3>
+          <p>Within about 200 metres of a stop, BIBO starts listening. The doors close, your phone hears the bus, and you tap Confirm.</p>
         </div>
         <div class="card">
           <div class="state"><span class="dot" aria-hidden="true"></span>Mic off</div>
@@ -340,21 +340,26 @@
           <p>You've paid, so there's nothing left to hear. The mic stays off for the whole ride.</p>
         </div>
         <div class="card">
-          <div class="state"><span class="dot on" aria-hidden="true"></span>Mic on</div>
+          <div class="state"><span class="dot on" aria-hidden="true"></span>Mic on for transfers</div>
           <h3>You get off</h3>
-          <p>Your phone notices you walking, and BIBO is ready for your next bus or transfer.</p>
+          <p>Your phone notices you walking. At the stop BIBO is ready for a transfer, and as you walk away the mic turns off again.</p>
         </div>
       </div>
-      <div class="extras">
+      <div class="grid-3" style="margin-top:16px">
+        <div class="card">
+          <h3 style="margin-top:0">Your location stays on your phone</h3>
+          <p>BIBO only compares where you are with where the bus stops are. Your location is never saved or sent anywhere.</p>
+        </div>
         <div class="card">
           <h3 style="margin-top:0">Never charged twice</h3>
           <p>When the mic comes back on, the bus you already paid for is ignored. If you're still on it, BIBO switches the mic off again.</p>
         </div>
         <div class="card">
           <h3 style="margin-top:0">Coming next</h3>
-          <p>A small Bluetooth beacon on each bus wakes BIBO only when a bus is near, so the mic stays off at home, at work and on the street.</p>
+          <p>A small Bluetooth beacon on each bus wakes BIBO only when a bus actually pulls in, so even a busy stop doesn't need the mic on.</p>
         </div>
       </div>
+      <p class="note">Turn it on in the app: Settings, then Listen only near bus stops. Stuck at a stop BIBO doesn't know yet? Tap Add a bus stop here.</p>
     </div>
   </section>
 
