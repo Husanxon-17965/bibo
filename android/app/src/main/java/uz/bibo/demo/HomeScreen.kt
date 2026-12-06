@@ -112,14 +112,17 @@ private fun BiboCard(store: Store) {
                 SectionTitle("BIBO")
                 when {
                     running && onBoard != null -> {
-                        Text("On board Bus #$onBoard · Mic off", color = successColor(), fontWeight = FontWeight.Medium)
-                        Text("The mic turns back on when you get off.", color = muted(), fontSize = 13.sp)
+                        Text("On board Bus #$onBoard", color = successColor(), fontWeight = FontWeight.Medium)
+                        Text(
+                            if (AppState.micMode == MicMode.OFF) "Mic off. It turns on again at the next bus stop."
+                            else "At a bus stop: listening for a transfer.",
+                            color = muted(), fontSize = 13.sp,
+                        )
                     }
-                    running && AppState.micMode == MicMode.CHECKING -> {
-                        Text("Mic off · Waiting for a bus stop", color = muted(), fontWeight = FontWeight.Medium)
+                    running && AppState.micMode == MicMode.OFF -> {
+                        Text("Mic off · No bus stop nearby", color = muted(), fontWeight = FontWeight.Medium)
                         Text("The mic turns on by itself at a bus stop.", color = muted(), fontSize = 13.sp)
                     }
-                    running && AppState.atStop -> Text("At the bus stop · Listening for buses", color = successColor(), fontWeight = FontWeight.Medium)
                     running && AppState.nearStop != null -> Text("At ${AppState.nearStop} stop · Listening for buses", color = successColor(), fontWeight = FontWeight.Medium)
                     running -> Text("Listening for buses", color = successColor(), fontWeight = FontWeight.Medium)
                     killed -> Text(
@@ -139,6 +142,7 @@ private fun BiboCard(store: Store) {
             Text("Notifications are off, so BIBO can't ask you to pay.", color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
             TextButton(onClick = { openNotificationSettings(ctx) }) { Text("Turn on notifications", color = brandText()) }
         }
+        if (running && AppState.demoLocation) Text("Using a demo location", color = muted(), fontSize = 12.sp)
         AppState.error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
     }
 }

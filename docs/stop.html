@@ -4,90 +4,88 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#7000FF">
-<title>BIBO bus stop signal</title>
+<title>BIBO bus stop</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
   :root {
     --brand: #7000FF; --brand-text: #6200DB;
     --bg: #FFFFFF; --surface: #F6F4FB; --tint: #EEE8FD;
-    --text: #15121F; --muted: #575368; --border: #E4E0EE;
+    --text: #15121F; --muted: #575368; --border: #E4E0EE; --success: #0B7A3B;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --brand-text: #B49BFF;
       --bg: #0E0C15; --surface: #1B1728; --tint: #241E38;
-      --text: #F3F1F8; --muted: #A9A4BB; --border: #2E2843;
+      --text: #F3F1F8; --muted: #A9A4BB; --border: #2E2843; --success: #5DD58F;
     }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.45; }
-  main { max-width: 520px; margin: 0 auto; padding: 24px 20px 40px; }
-  h1 { font-family: "Space Grotesk", Inter, sans-serif; font-size: 26px; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0 0 24px; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { font-family: "Space Grotesk", Inter, sans-serif; font-size: 28px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; max-width: 640px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 20px; }
   .label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; }
-  .stops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
-  .stop {
-    padding: 14px 10px; border-radius: 16px; cursor: pointer; font: 600 16px Inter, sans-serif;
-    background: var(--surface); color: var(--text); border: 2px solid var(--border); min-height: 56px;
-  }
+  .stops { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .stop { min-height: 48px; padding: 0 16px; border-radius: 14px; cursor: pointer; font: 600 15px Inter, sans-serif; background: var(--bg); color: var(--text); border: 2px solid var(--border); }
   .stop[aria-pressed="true"] { border-color: var(--brand); background: var(--tint); color: var(--brand-text); }
-  .sign {
-    border-radius: 24px; padding: 28px 20px; margin-bottom: 16px; text-align: center;
-    background: var(--surface); border: 1px solid var(--border);
-  }
-  .sign .stopname { font-family: "Space Grotesk", sans-serif; font-size: 40px; font-weight: 700; line-height: 1.1; }
-  .sign .state { margin-top: 8px; color: var(--muted); display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
-  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); position: relative; }
-  .on .dot { background: var(--brand); }
-  .on .dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--brand); animation: pulse 1.4s ease-out infinite; }
-  @keyframes pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .on .dot::after { animation: none; } }
-  .on .state { color: var(--brand-text); }
-  .freq { font-size: 14px; color: var(--muted); margin-top: 6px; }
-  .btn { width: 100%; min-height: 64px; border-radius: 16px; font: 600 18px Inter, sans-serif; cursor: pointer; border: 2px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 12px; }
-  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin: 16px 0 12px; }
-  .row { display: flex; justify-content: space-between; align-items: center; }
-  input[type=range] { width: 100%; accent-color: var(--brand); height: 48px; }
-  .hint { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .stopname { font-family: "Space Grotesk", sans-serif; font-size: 40px; font-weight: 700; line-height: 1.1; margin: 4px 0 12px; }
+  .gps { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
+  .ok .dot { background: var(--success); }
+  .coords { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; margin-top: 10px; color: var(--muted); }
+  .qr { background: #fff; border-radius: 20px; padding: 16px; display: grid; place-items: center; min-height: 280px; }
+  .qr svg, .qr img { width: 100%; max-width: 300px; height: auto; }
+  .qr .wait { color: #575368; text-align: center; padding: 20px; }
+  ol { margin: 12px 0 0; padding-left: 20px; color: var(--muted); }
+  li { margin: 4px 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 14px; font: 600 15px Inter, sans-serif; text-decoration: none; background: var(--brand); color: #fff; border: 0; cursor: pointer; margin-top: 12px; }
+  .hint { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
   a { color: var(--brand-text); }
+  .err { color: #C4003B; }
+  @media (prefers-color-scheme: dark) { .err { color: #FF7A9C; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>BIBO bus stop signal</h1>
-  <p class="sub">This device acts as the bus stop. Phones with BIBO that come close turn their microphone on by themselves, and turn it off again when they walk away.</p>
+  <h1>BIBO bus stop</h1>
+  <p class="sub">This device is the bus stop. It reads its own GPS position and turns it into a QR code. Scan it with the passenger's phone to add this stop to BIBO. From then on, BIBO turns the microphone on by itself within about 200 metres of this place, and off when the phone moves away.</p>
 
-  <p class="label">Stop</p>
-  <div class="stops" id="stops"></div>
+  <div class="grid">
+    <div class="card">
+      <p class="label">Stop name</p>
+      <div class="stops" id="stops"></div>
+      <div class="stopname" id="stopName">Chilanzar</div>
+      <div class="gps" id="gpsBox"><span class="dot" aria-hidden="true"></span><span id="gpsText">Waiting for location permission</span></div>
+      <div class="coords" id="coords">-</div>
+      <button class="btn" id="locate">Use my location</button>
+      <p class="hint">Indoors, GPS is only accurate to tens of metres. Near a window it gets better. In the app, Settings has a Demo location switch to show the mic turning on and off in a small room.</p>
+    </div>
 
-  <div class="sign" id="sign">
-    <div class="stopname" id="stopName">Chilanzar</div>
-    <div class="state"><span class="dot" aria-hidden="true"></span><span id="stateText">Signal off</span></div>
-    <div class="freq">17,500 Hz · inaudible</div>
+    <div class="card">
+      <p class="label">Scan with the passenger's phone</p>
+      <div class="qr" id="qr"><div class="wait">The QR code appears when the location is found.</div></div>
+      <ol>
+        <li>Open the phone camera and point it at the code.</li>
+        <li>Open the link, then tap <strong>Add to BIBO</strong>.</li>
+        <li>BIBO shows "At <span id="stopName2">Chilanzar</span> stop · Listening for buses".</li>
+      </ol>
+      <p class="hint" id="linkHint"></p>
+    </div>
   </div>
 
-  <button class="btn primary" id="toggle">Start bus stop signal</button>
-
-  <div class="panel">
-    <div class="row"><span class="label" style="margin:0">Volume</span><span id="volVal">60%</span></div>
-    <input type="range" id="vol" min="0" max="1" step="0.05" value="0.6" aria-label="Volume">
-    <p class="hint">Turn the device volume up too. Laptop speakers may struggle at 17,500 Hz; a phone or a Bluetooth speaker works better.</p>
-  </div>
-
-  <p class="hint" id="wakeHint"></p>
-  <p class="hint">The bus itself plays its own signal: <a href="bus.html">open the bus signal</a> on another device. <a href="./">Back to BIBO</a></p>
+  <p class="hint">The bus plays its own signal: <a href="bus.html">open the bus signal</a> on another device. <a href="./">Back to BIBO</a></p>
 </main>
 
 <script>
-  // Must match Stops.TONE in the app.
-  const STOP_HZ = 17500;
   const STOPS = ["Chilanzar", "Novza", "Chorsu"];
-  const RAMP_S = 0.08;
-
-  let stop = STOPS[0], ctx = null, osc = null, gain = null, playing = false, wakeLock = null;
+  const ADD_PAGE = new URL("addstop.html", location.href).href;
+  let stop = STOPS[0], pos = null, watchId = null;
   const $ = (id) => document.getElementById(id);
 
   function renderStops() {
@@ -102,71 +100,54 @@
     }
   }
 
+  function addLink() {
+    const p = new URLSearchParams({ lat: pos.lat.toFixed(6), lng: pos.lng.toFixed(6), name: stop });
+    return ADD_PAGE + "?" + p.toString();
+  }
+
   function render() {
     $("stopName").textContent = stop;
-    $("sign").classList.toggle("on", playing);
-    $("stateText").textContent = playing ? "Broadcasting bus stop signal" : "Signal off";
-    $("toggle").textContent = playing ? "Stop the signal" : "Start bus stop signal";
-    $("toggle").classList.toggle("primary", !playing);
-  }
-
-  async function start() {
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    await ctx.resume();
-    osc = ctx.createOscillator();
-    gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = STOP_HZ;
-    gain.gain.value = 0;
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    gain.gain.linearRampToValueAtTime(Number($("vol").value), ctx.currentTime + RAMP_S);
-    playing = true;
-    render();
-    requestWakeLock();
-  }
-
-  function stopSignal() {
-    if (osc) {
-      const o = osc, g = gain, t = ctx.currentTime;
-      g.gain.cancelScheduledValues(t);
-      g.gain.setValueAtTime(g.gain.value, t);
-      g.gain.linearRampToValueAtTime(0, t + RAMP_S);
-      o.stop(t + RAMP_S + 0.02);
-      o.onended = () => { o.disconnect(); g.disconnect(); };
-      osc = null; gain = null;
+    $("stopName2").textContent = stop;
+    if (!pos) return;
+    $("gpsBox").classList.add("ok");
+    $("gpsText").textContent = "Location found · accurate to about " + Math.round(pos.acc) + " m";
+    $("coords").textContent = pos.lat.toFixed(6) + ", " + pos.lng.toFixed(6);
+    const link = addLink();
+    if (window.qrcode) {
+      const qr = qrcode(0, "M");
+      qr.addData(link);
+      qr.make();
+      $("qr").innerHTML = qr.createSvgTag(6, 8);
+    } else {
+      $("qr").innerHTML = '<div class="wait">QR code unavailable offline. Open this link on the passenger phone instead.</div>';
     }
-    playing = false;
-    render();
-    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
-    $("wakeHint").textContent = "";
+    $("linkHint").innerHTML = 'Or open this link on the phone: <a href="' + link + '">' + link.replace(/^https?:\/\//, "") + "</a>";
   }
 
-  async function requestWakeLock() {
-    if (!("wakeLock" in navigator)) { $("wakeHint").textContent = "Keep this screen on while the signal plays."; return; }
-    try {
-      wakeLock = await navigator.wakeLock.request("screen");
-      $("wakeHint").textContent = "Screen will stay on while the signal plays.";
-    } catch (e) {
-      $("wakeHint").textContent = "Couldn't keep the screen on. Keep it on manually.";
-    }
+  function locate() {
+    if (!("geolocation" in navigator)) { $("gpsText").textContent = "This browser has no location support."; return; }
+    $("gpsText").textContent = "Finding location...";
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = navigator.geolocation.watchPosition(
+      (p) => {
+        // Keep the most accurate fix, so the QR code doesn't keep changing.
+        if (!pos || p.coords.accuracy < pos.acc) {
+          pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
+          render();
+        }
+      },
+      (e) => {
+        $("gpsBox").classList.remove("ok");
+        $("gpsText").innerHTML = '<span class="err">' + (e.code === 1 ? "Location permission denied. Allow it in the browser and try again." : "Couldn't get a location: " + e.message) + "</span>";
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 }
+    );
   }
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && playing) { requestWakeLock(); if (ctx) ctx.resume(); }
-  });
 
-  $("toggle").onclick = () => {
-    if (playing) stopSignal();
-    else start().catch((e) => { $("stateText").textContent = "Couldn't start audio: " + e.message; });
-  };
-  $("vol").oninput = () => {
-    const v = Number($("vol").value);
-    $("volVal").textContent = Math.round(v * 100) + "%";
-    if (gain && ctx) gain.gain.setTargetAtTime(v, ctx.currentTime, 0.02);
-  };
-
+  $("locate").onclick = locate;
   renderStops();
   render();
+  locate();
 </script>
 </body>
 </html>

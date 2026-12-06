@@ -22,8 +22,14 @@ object AppState {
     /** What the mic is doing now. */
     var micMode by mutableStateOf(MicMode.OFF)
 
-    /** We hear a bus stop signal. */
+    /** Unused since bus stops are found by GPS. */
     var atStop by mutableStateOf(false)
+
+    /** The service wants the mic open (false = off because no bus stop is near). */
+    var micWanted by mutableStateOf(false)
+
+    /** A pretend position is in use (Settings, Demo location). */
+    var demoLocation by mutableStateOf(false)
 
     /** "Listen only near bus stops": the stop we are at (null = none), and whether we have a position yet. */
     var nearStop by mutableStateOf<String?>(null)

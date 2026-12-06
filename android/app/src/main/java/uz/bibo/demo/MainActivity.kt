@@ -2,6 +2,7 @@ package uz.bibo.demo
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Notifications.ensureChannels(this)
         confirmBus = intent?.getStringExtra(EXTRA_CONFIRM_BUS)
+        handleAddStop(intent)
         setContent {
             BiboTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -48,6 +50,25 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         confirmBus = intent.getStringExtra(EXTRA_CONFIRM_BUS)
+        handleAddStop(intent)
+    }
+
+    /** bibo://addstop?lat=..&lng=..&name=.. from the bus stop page's QR code. */
+    private fun handleAddStop(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "bibo" || data.host != "addstop") return
+        val lat = data.getQueryParameter("lat")?.toDoubleOrNull()
+        val lng = data.getQueryParameter("lng")?.toDoubleOrNull()
+        if (lat == null || lng == null || lat !in -90.0..90.0 || lng !in -180.0..180.0) {
+            Toast.makeText(this, "This bus stop link is broken", Toast.LENGTH_LONG).show()
+            return
+        }
+        val name = data.getQueryParameter("name")?.trim()?.take(40)?.takeIf { it.isNotEmpty() } ?: "Bus stop"
+        val store = Store(this)
+        store.saveCustomStops(store.customStops().filter { it.name != name } + Stop(name, lat, lng))
+        BiboService.current?.onSettingsChanged()
+        AppState.changed()
+        Toast.makeText(this, "Bus stop \"$name\" added to BIBO", Toast.LENGTH_LONG).show()
     }
 
     override fun onResume() {

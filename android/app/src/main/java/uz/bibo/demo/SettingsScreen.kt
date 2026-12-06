@@ -40,50 +40,7 @@ fun SettingsScreen(onSignalTest: () -> Unit) {
             }
         }
 
-        Panel {
-            SectionTitle("When to listen")
-            ChoiceRow(
-                "Only at bus stops",
-                "Automatic. The mic turns on when your phone hears a bus stop signal and off when you leave or board.",
-                store.stopMode,
-            ) {
-                store.stopMode = true
-                BiboService.current?.applyMicState()
-                AppState.changed()
-            }
-            ChoiceRow("Always", "The mic is on the whole time BIBO is on.", !store.stopMode) {
-                store.stopMode = false
-                BiboService.current?.applyMicState()
-                AppState.changed()
-            }
-        }
-
         BusStopsPanel(store)
-
-        if (!store.stopMode) Panel {
-            SectionTitle("After paying")
-            ChoiceRow("Turn the mic off until I get off", "Saves battery. BIBO notices when you get off the bus.", store.micOffAfterPay) {
-                store.micOffAfterPay = true; AppState.changed()
-            }
-            ChoiceRow("Keep listening", "The mic stays on the whole time BIBO is on.", !store.micOffAfterPay) {
-                store.micOffAfterPay = false
-                BiboService.current?.resumeListening(manual = true)
-                AppState.changed()
-            }
-            if (store.micOffAfterPay) {
-                Text("If BIBO can't tell you got off, turn the mic back on after:", color = muted())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(1 to "1 min", 15 to "15 min", 30 to "30 min").forEach { (min, label) ->
-                        FilterChip(
-                            selected = store.resumeAfterMin == min,
-                            onClick = { store.resumeAfterMin = min; AppState.changed() },
-                            label = { Text(label) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        )
-                    }
-                }
-            }
-        }
 
         Panel {
             SectionTitle("Auto-confirm")
@@ -168,8 +125,7 @@ fun SignalTestScreen(onBack: () -> Unit) {
         Panel {
             Text(
                 when {
-                    AppState.running && AppState.onBoardBus != null -> "On board Bus #${AppState.onBoardBus} · Short checks only"
-                    AppState.running && AppState.micMode == MicMode.CHECKING -> "Mic off · Short check every 10 s"
+                    AppState.running && AppState.micMode == MicMode.OFF -> "Mic off · No bus stop nearby"
                     AppState.running -> "Listening · Mic source: ${AppState.audioSource}"
                     else -> "BIBO is paused"
                 },
@@ -183,7 +139,7 @@ fun SignalTestScreen(onBack: () -> Unit) {
         }
         Panel {
             val readings = AppState.readings
-            (Buses.all + Stops.TONE).forEach { bus -> SignalRow(bus, readings.firstOrNull { it.busId == bus.id }) }
+            Buses.all.forEach { bus -> SignalRow(bus, readings.firstOrNull { it.busId == bus.id }) }
         }
         Text(
             "Bar: how far the bus tone is above the background (0 to 40 dB). Line: ${DetectionConfig.MIN_SNR_DB.toInt()} dB hit threshold. " +

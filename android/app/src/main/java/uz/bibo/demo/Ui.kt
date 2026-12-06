@@ -111,6 +111,8 @@ fun rememberBiboStarter(onStarted: () -> Unit = {}): () -> Unit {
             val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
             if (Build.VERSION.SDK_INT >= 29) perms += Manifest.permission.ACTIVITY_RECOGNITION
+            perms += Manifest.permission.ACCESS_FINE_LOCATION
+            perms += Manifest.permission.ACCESS_COARSE_LOCATION
             launcher.launch(perms.toTypedArray())
         }
     }
@@ -270,7 +272,7 @@ fun SignalRow(bus: Bus, r: BusReading?) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             Text(
-                (if (bus.id == Stops.TONE.id) "Bus stop" else "Bus #${bus.id}") + " · " + String.format(Locale.US, "%,d Hz", bus.freqHz.toInt()),
+                "Bus #${bus.id} · " + String.format(Locale.US, "%,d Hz", bus.freqHz.toInt()),
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f),
             )

@@ -114,7 +114,7 @@ class Store(context: Context) {
         get() = p.getInt("resumeAfterMin", 30)
         set(v) = p.edit().putInt("resumeAfterMin", v).apply()
 
-    /** Listen only at bus stops (bus stop signal). False = always listen. */
+    /** Listen only near bus stops (GPS). False = always listen. */
     var stopMode: Boolean
         get() = p.getBoolean("stopMode", true)
         set(v) = p.edit().putBoolean("stopMode", v).apply()
@@ -137,6 +137,11 @@ class Store(context: Context) {
         stops.forEach { arr.put(JSONObject().put("name", it.name).put("lat", it.lat).put("lng", it.lng)) }
         p.edit().putString("customStops", arr.toString()).apply()
     }
+
+    /** Demo only: "real" GPS, pretend "stop" (at the bus stop) or "away" (2 km away). */
+    var demoLocation: String
+        get() = p.getString("demoLocation", "real") ?: "real"
+        set(v) = p.edit().putString("demoLocation", v).apply()
 
     var biboOn: Boolean
         get() = p.getBoolean("biboOn", false)
