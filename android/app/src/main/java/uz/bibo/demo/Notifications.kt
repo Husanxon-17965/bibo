@@ -15,6 +15,9 @@ object Notifications {
     const val CH_STATUS = "bibo_status"
     const val ID_SERVICE = 1
 
+    /** Tints the icon and, on most phones, the action buttons. */
+    private val BRAND_COLOR = 0xFF7000FF.toInt()
+
     fun ensureChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
@@ -65,6 +68,7 @@ object Notifications {
     fun service(ctx: Context, onBoardBus: String? = null): Notification {
         val b = NotificationCompat.Builder(ctx, CH_STATUS)
             .setSmallIcon(R.drawable.ic_bus)
+            .setColor(BRAND_COLOR)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openApp(ctx))
@@ -85,6 +89,7 @@ object Notifications {
     fun showMicBlocked(ctx: Context) {
         val n = NotificationCompat.Builder(ctx, CH_PAY)
             .setSmallIcon(R.drawable.ic_bus)
+            .setColor(BRAND_COLOR)
             .setContentTitle("BIBO can't hear the bus")
             .setContentText("Open BIBO to turn listening back on.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -109,6 +114,7 @@ object Notifications {
         val big = if (extra.isEmpty()) text else text + "\n" + extra.joinToString(" · ")
         val b = NotificationCompat.Builder(ctx, CH_PAY)
             .setSmallIcon(R.drawable.ic_bus)
+            .setColor(BRAND_COLOR)
             .setContentTitle("Bus #${bus.id} · ${uzs(q.total)}")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(big))
@@ -118,7 +124,6 @@ object Notifications {
             .setContentIntent(openApp(ctx, bus.id))
             .setDeleteIntent(action(ctx, ActionReceiver.DISMISSED, bus.id, detectedAt))
             .addAction(0, "Confirm", action(ctx, ActionReceiver.CONFIRM, bus.id, detectedAt))
-        if (companions == 0) b.addAction(0, "Pay for 2", action(ctx, ActionReceiver.PAY_FOR_2, bus.id, detectedAt))
         b.addAction(0, "Not my bus", action(ctx, ActionReceiver.NOT_MY_BUS, bus.id, detectedAt))
         notify(ctx, rideNotificationId(bus.id), b.build())
     }
@@ -133,6 +138,7 @@ object Notifications {
         }
         val b = NotificationCompat.Builder(ctx, CH_PAY)
             .setSmallIcon(R.drawable.ic_bus)
+            .setColor(BRAND_COLOR)
             .setContentTitle("Paid ${uzs(ride.total)} · Bus #${bus.id}")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
@@ -147,6 +153,7 @@ object Notifications {
     fun showTooLow(ctx: Context, bus: Bus) {
         val n = NotificationCompat.Builder(ctx, CH_PAY)
             .setSmallIcon(R.drawable.ic_bus)
+            .setColor(BRAND_COLOR)
             .setContentTitle("Bus #${bus.id} · Not paid")
             .setContentText("Balance too low, please tap the validator")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
