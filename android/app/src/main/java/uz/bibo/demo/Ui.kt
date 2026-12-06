@@ -270,7 +270,7 @@ fun SignalRow(bus: Bus, r: BusReading?) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             Text(
-                "Bus #${bus.id} · ${String.format(Locale.US, "%,d Hz", bus.freqHz.toInt())}",
+                (if (bus.id == Stops.TONE.id) "Bus stop" else "Bus #${bus.id}") + " · " + String.format(Locale.US, "%,d Hz", bus.freqHz.toInt()),
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f),
             )

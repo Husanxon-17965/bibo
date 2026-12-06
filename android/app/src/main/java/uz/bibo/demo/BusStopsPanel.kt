@@ -44,12 +44,12 @@ fun BusStopsPanel(store: Store) {
     }
 
     Panel {
-        SectionTitle("Bus stops")
+        SectionTitle("GPS bus stops")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Listen only near bus stops", fontWeight = FontWeight.Medium)
+                Text("Also use my location", fontWeight = FontWeight.Medium)
                 Text(
-                    "The mic turns on at a bus stop and off when you leave. Your location stays on this phone.",
+                    "Also turns the mic on near known bus stops, even without a stop signal. Your location stays on this phone.",
                     color = muted(), fontSize = 13.sp,
                 )
             }

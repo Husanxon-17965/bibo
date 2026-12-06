@@ -40,9 +40,27 @@ fun SettingsScreen(onSignalTest: () -> Unit) {
             }
         }
 
+        Panel {
+            SectionTitle("When to listen")
+            ChoiceRow(
+                "Only at bus stops",
+                "Automatic. The mic turns on when your phone hears a bus stop signal and off when you leave or board.",
+                store.stopMode,
+            ) {
+                store.stopMode = true
+                BiboService.current?.applyMicState()
+                AppState.changed()
+            }
+            ChoiceRow("Always", "The mic is on the whole time BIBO is on.", !store.stopMode) {
+                store.stopMode = false
+                BiboService.current?.applyMicState()
+                AppState.changed()
+            }
+        }
+
         BusStopsPanel(store)
 
-        Panel {
+        if (!store.stopMode) Panel {
             SectionTitle("After paying")
             ChoiceRow("Turn the mic off until I get off", "Saves battery. BIBO notices when you get off the bus.", store.micOffAfterPay) {
                 store.micOffAfterPay = true; AppState.changed()
@@ -150,7 +168,8 @@ fun SignalTestScreen(onBack: () -> Unit) {
         Panel {
             Text(
                 when {
-                    AppState.running && AppState.onBoardBus != null -> "On board Bus #${AppState.onBoardBus} · Mic off"
+                    AppState.running && AppState.onBoardBus != null -> "On board Bus #${AppState.onBoardBus} · Short checks only"
+                    AppState.running && AppState.micMode == MicMode.CHECKING -> "Mic off · Short check every 10 s"
                     AppState.running -> "Listening · Mic source: ${AppState.audioSource}"
                     else -> "BIBO is paused"
                 },
@@ -164,7 +183,7 @@ fun SignalTestScreen(onBack: () -> Unit) {
         }
         Panel {
             val readings = AppState.readings
-            Buses.all.forEach { bus -> SignalRow(bus, readings.firstOrNull { it.busId == bus.id }) }
+            (Buses.all + Stops.TONE).forEach { bus -> SignalRow(bus, readings.firstOrNull { it.busId == bus.id }) }
         }
         Text(
             "Bar: how far the bus tone is above the background (0 to 40 dB). Line: ${DetectionConfig.MIN_SNR_DB.toInt()} dB hit threshold. " +

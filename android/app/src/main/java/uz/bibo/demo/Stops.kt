@@ -10,6 +10,15 @@ data class Stop(val name: String, val lat: Double, val lng: Double)
 
 /** Bus stops for "listen only near bus stops". Location never leaves the phone. */
 object Stops {
+    /** The bus stop signal (docs/stop.html). Detected like a bus, but never charged. */
+    val TONE = Bus("stop", "Bus stop signal", 17_500.0)
+
+    /** Share of hits that counts as hearing the stop signal (noise alone is about 7%). */
+    const val HEARD_RATIO = 0.5
+
+    /** We have left the stop once its signal has been quiet this long. */
+    const val LEAVE_MS = 20_000L
+
     /** Inside this distance the mic turns on. */
     const val ENTER_M = 200f
 

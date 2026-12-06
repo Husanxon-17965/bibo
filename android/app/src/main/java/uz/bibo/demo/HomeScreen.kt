@@ -21,6 +21,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +42,7 @@ fun HomeScreen(onSeeAllRides: () -> Unit, onOpenRide: (String) -> Unit) {
         Text("Hello, $name", fontSize = 26.sp, fontWeight = FontWeight.Bold)
         BalanceCard(store)
         BiboCard(store)
+        CurrentRideCard(store)
         Buses.all.forEach { bus ->
             val at = store.pendingAt(bus.id)
             if (at > 0) PendingCard(bus, at)
@@ -110,10 +115,11 @@ private fun BiboCard(store: Store) {
                         Text("On board Bus #$onBoard · Mic off", color = successColor(), fontWeight = FontWeight.Medium)
                         Text("The mic turns back on when you get off.", color = muted(), fontSize = 13.sp)
                     }
-                    running && !AppState.micOn && store.smartStops -> {
-                        Text("Mic off · No bus stop nearby", color = muted(), fontWeight = FontWeight.Medium)
-                        Text("The mic turns on when you reach a bus stop.", color = muted(), fontSize = 13.sp)
+                    running && AppState.micMode == MicMode.CHECKING -> {
+                        Text("Mic off · Waiting for a bus stop", color = muted(), fontWeight = FontWeight.Medium)
+                        Text("The mic turns on by itself at a bus stop.", color = muted(), fontSize = 13.sp)
                     }
+                    running && AppState.atStop -> Text("At the bus stop · Listening for buses", color = successColor(), fontWeight = FontWeight.Medium)
                     running && AppState.nearStop != null -> Text("At ${AppState.nearStop} stop · Listening for buses", color = successColor(), fontWeight = FontWeight.Medium)
                     running -> Text("Listening for buses", color = successColor(), fontWeight = FontWeight.Medium)
                     killed -> Text(
@@ -137,6 +143,28 @@ private fun BiboCard(store: Store) {
     }
 }
 
+/** The ride you're on: lets you pay for a companion after you've already paid for yourself. */
+@Composable
+private fun CurrentRideCard(store: Store) {
+    val ctx = LocalContext.current
+    val ride = store.rides().filter { !it.refunded }.maxByOrNull { it.time } ?: return
+    val current = AppState.onBoardBus == ride.busId || System.currentTimeMillis() - ride.time < 30 * 60_000L
+    if (!current) return
+    var message by remember(ride.id) { mutableStateOf<String?>(null) }
+    Panel {
+        Text("Your ride", color = muted(), fontSize = 13.sp)
+        Text("Bus #${ride.busId} · Paid ${uzs(ride.total)}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(if (ride.companions == 0) "Just you" else "You + ${ride.companions}", color = muted())
+        if (ride.companions < 3) {
+            SecondaryButton(
+                if (ride.fare > 0) "Pay for a companion · +${uzs(ride.fare)}" else "Add a companion · free",
+                { message = Payments.addCompanion(ctx, ride.id) },
+            )
+        }
+        message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
+    }
+}
+
 @Composable
 private fun CompanionsCard(store: Store) {
     val count = store.companions
@@ -145,7 +173,7 @@ private fun CompanionsCard(store: Store) {
             Column(Modifier.weight(1f)) {
                 SectionTitle("Travelling with someone?")
                 Text(
-                    if (count == 0) "Add companions to pay for them on your next ride."
+                    if (count == 0) "Add companions before you board to pay for them on your next ride."
                     else "Your next ride is paid for you + $count.",
                     color = muted(), fontSize = 14.sp,
                 )

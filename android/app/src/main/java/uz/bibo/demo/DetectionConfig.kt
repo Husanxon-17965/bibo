@@ -29,5 +29,13 @@ object DetectionConfig {
     /** After paying, ignore "walking" / "left vehicle" for this long (walking to a seat). */
     const val MIN_ON_BOARD_MS = 2 * 60_000L
 
+    /** Mic off mode: a short check (a little over one detection window) every 10 seconds. */
+    const val CHECK_EVERY_MS = 10_000L
+    val CHECK_BLOCKS: Int get() = WINDOW_BLOCKS + 4
+    val CHECK_MS: Long get() = CHECK_BLOCKS * BLOCK_SIZE * 1000L / SAMPLE_RATE
+
+    /** On board: at a stop and our bus silent this long means we got off. */
+    const val GOT_OFF_SILENCE_MS = 15_000L
+
     val WINDOW_BLOCKS: Int = ceil(WINDOW_SECONDS * SAMPLE_RATE / BLOCK_SIZE).toInt()
 }

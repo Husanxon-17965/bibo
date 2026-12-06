@@ -30,15 +30,17 @@ import com.google.android.gms.location.Priority
 /**
  * Foreground service that listens for bus tones. Never records or saves audio: each block is analysed and dropped.
  *
- * The mic is not always on:
- *  - after a ride is paid it turns off ("on board") until the passenger gets off;
- *  - with "listen only near bus stops", it is on only near a stop.
- * The service keeps running meanwhile, so it may reopen the mic from the background
+ * The mic has three modes (see [desiredMode]):
+ *  - ON: listening all the time (at a bus stop, a payment question is open, or "Always" is chosen);
+ *  - CHECKING: off, except a 2-second check every 10 seconds, which notices a bus stop signal, a new bus,
+ *    or (on board) that we are still on the bus we paid for;
+ *  - OFF: BIBO is off.
+ * The service keeps running, so it may reopen the mic from the background
  * (a microphone service started on screen keeps that right).
  */
 class BiboService : Service() {
     private val main = Handler(Looper.getMainLooper())
-    @Volatile private var listening = false
+    @Volatile private var micMode = MicMode.OFF
     private var started = false
     private var thread: Thread? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -46,6 +48,9 @@ class BiboService : Service() {
     private var silenceWarned = false
     private var locationCallback: LocationCallback? = null
     private var lastLocation: Location? = null
+    private var stopLastHeard = 0L
+    private var paidBusLastHeard = 0L
+    private val tones = Buses.all + Stops.TONE
 
     /** The bus we paid for, when the mic was turned back on automatically (not by the user). */
     private var autoResumedFor: String? = null
@@ -83,30 +88,37 @@ class BiboService : Service() {
 
     override fun onDestroy() {
         if (current === this) current = null
-        stopMic()
+        stopThread()
         stopLocation()
         OnBoardTriggers.stop(this)
         AppState.onBoardBus = null
+        AppState.atStop = false
         AppState.running = false
         started = false
         super.onDestroy()
     }
 
-    // ---------- when should the mic be on ----------
+    // ---------- which mode should the mic be in ----------
 
-    private fun shouldListen(): Boolean {
-        if (AppState.onBoardBus != null) return false
+    private fun desiredMode(): MicMode {
         val store = Store(this)
-        if (!store.smartStops) return true
-        if (!AppState.locationKnown) return true // never miss a bus because we don't know where we are yet
-        if (AppState.nearStop != null) return true
-        return Buses.all.any { store.pendingAt(it.id) > 0 } // a question is still open
+        if (Buses.all.any { store.pendingAt(it.id) > 0 }) return MicMode.ON // a question is open
+        if (AppState.onBoardBus != null) return MicMode.CHECKING
+        if (!store.stopMode) return MicMode.ON
+        if (AppState.atStop || AppState.nearStop != null) return MicMode.ON
+        return MicMode.CHECKING
     }
 
-    /** Turns the mic on or off to match the current state. */
+    /** Puts the mic in the mode the current state calls for. */
     fun applyMicState() {
-        val should = shouldListen()
-        if (should && !listening) startMic() else if (!should && listening) stopMic()
+        val want = desiredMode()
+        if (want != micMode) {
+            if (want == MicMode.OFF) stopThread() else {
+                micMode = want
+                ensureThread()
+            }
+            AppState.micMode = want
+        }
         refreshNotification()
     }
 
@@ -117,18 +129,19 @@ class BiboService : Service() {
         if (loc != null && Store(this).smartStops) onLocation(loc) else applyMicState()
     }
 
-    // ---------- on board: mic off after paying ----------
+    // ---------- on board ----------
 
-    /** Called after a ride is paid. Turns the mic off until the passenger gets off. */
+    /** Called after a ride is paid. The mic goes to short checks until the passenger gets off. */
     fun goOnBoard(busId: String) {
         val store = Store(this)
-        if (!store.micOffAfterPay) {
+        if (!store.micOffAfterPay && !store.stopMode) {
             applyMicState()
             return
         }
         autoResumedFor = null
         AppState.onBoardBus = busId
         AppState.onBoardSince = SystemClock.elapsedRealtime()
+        paidBusLastHeard = SystemClock.elapsedRealtime()
         applyMicState()
         OnBoardTriggers.start(this, store.resumeAfterMin)
     }
@@ -143,7 +156,7 @@ class BiboService : Service() {
         applyMicState()
     }
 
-    // ---------- location (only with "listen only near bus stops") ----------
+    // ---------- GPS bus stops (optional) ----------
 
     @SuppressLint("MissingPermission")
     private fun startLocation() {
@@ -173,7 +186,6 @@ class BiboService : Service() {
         AppState.nearestText = null
     }
 
-    /** New position: are we at a bus stop? */
     fun onLocation(loc: Location) {
         lastLocation = loc
         val near = Stops.nearest(Store(this), loc.latitude, loc.longitude)
@@ -189,12 +201,20 @@ class BiboService : Service() {
 
     private fun statusNotification(): Notification {
         val bus = AppState.onBoardBus
-        val near = AppState.nearStop
+        val listeningText = "Listens for the bus signal only. Never records audio."
         return when {
-            bus != null -> Notifications.service(this, "On board Bus #$bus · Mic off", "Paid. The mic turns back on when you get off.", showGotOff = true)
-            listening && near != null -> Notifications.service(this, "At $near stop · Listening for buses", "Listens for the bus signal only. Never records audio.")
-            listening || !started -> Notifications.service(this, "BIBO is on · Listening for buses", "Listens for the bus signal only. Never records audio.")
-            else -> Notifications.service(this, "BIBO is on · Mic off", "No bus stop nearby. The mic turns on when you reach one.")
+            bus != null -> Notifications.service(
+                this, "On board Bus #$bus · Mic off",
+                "Paid. Short checks notice when you get off or change buses.", showGotOff = true,
+            )
+            AppState.micMode == MicMode.ON && AppState.atStop -> Notifications.service(this, "At the bus stop · Listening for buses", listeningText)
+            AppState.micMode == MicMode.ON && AppState.nearStop != null ->
+                Notifications.service(this, "At ${AppState.nearStop} stop · Listening for buses", listeningText)
+            AppState.micMode == MicMode.CHECKING -> Notifications.service(
+                this, "BIBO is on · Mic off",
+                "Checks for a bus stop signal every few seconds. Never records audio.",
+            )
+            else -> Notifications.service(this, "BIBO is on · Listening for buses", listeningText)
         }
     }
 
@@ -207,31 +227,30 @@ class BiboService : Service() {
         }
     }
 
-    // ---------- mic ----------
+    // ---------- mic thread ----------
 
-    private fun startMic() {
-        if (listening) return
-        listening = true
-        AppState.micOn = true
+    private fun ensureThread() {
+        if (thread != null) return
         silenceWarned = false
         val pm = getSystemService(POWER_SERVICE) as PowerManager
+        // Held in CHECKING too, or the checks would stop while the screen is off.
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bibo:listen").apply {
             acquire(6 * 60 * 60 * 1000L)
         }
-        thread = Thread({ listenLoop() }, "bibo-listen").also { it.start() }
+        thread = Thread({ micLoop() }, "bibo-listen").also { it.start() }
     }
 
-    private fun stopMic() {
-        listening = false
-        AppState.micOn = false
-        thread?.join(1000)
+    private fun stopThread() {
+        micMode = MicMode.OFF
+        AppState.micMode = MicMode.OFF
+        thread?.join(1500)
         thread = null
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         AppState.readings = emptyList()
     }
 
-    private fun listenLoop() {
+    private fun micLoop() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             fail("Microphone permission is off")
             return
@@ -241,45 +260,113 @@ class BiboService : Service() {
             fail("Microphone unavailable")
             return
         }
-        val detector = ToneDetector(Buses.all)
         val block = ShortArray(DetectionConfig.BLOCK_SIZE)
+        var detector = ToneDetector(tones)
+        var recording = false
         var zeroBlocks = 0
-        try {
-            rec.startRecording()
-            loop@ while (listening) {
-                var off = 0
-                while (off < block.size) {
-                    if (!listening) break@loop
-                    val r = rec.read(block, off, block.size - off, AudioRecord.READ_BLOCKING)
-                    if (r < 0) {
-                        fail("Microphone read error ($r)")
-                        break@loop
-                    }
-                    off += r
+
+        fun readAndProcess(): Boolean {
+            var off = 0
+            while (off < block.size) {
+                if (micMode == MicMode.OFF) return false
+                val r = rec.read(block, off, block.size - off, AudioRecord.READ_BLOCKING)
+                if (r < 0) {
+                    fail("Microphone read error ($r)")
+                    return false
                 }
-                // Android hands a background app pure zeros when it isn't allowed to use the mic.
-                zeroBlocks = if (block.all { it.toInt() == 0 }) zeroBlocks + 1 else 0
-                if (zeroBlocks == DetectionConfig.WINDOW_BLOCKS) main.post { onMicSilenced() }
-                val readings = detector.process(block)
-                main.post { onReadings(readings) }
+                off += r
             }
+            // Android hands a background app pure zeros when it isn't allowed to use the mic.
+            zeroBlocks = if (block.all { it.toInt() == 0 }) zeroBlocks + 1 else 0
+            if (zeroBlocks == DetectionConfig.WINDOW_BLOCKS) main.post { onMicSilenced() }
+            val readings = detector.process(block)
+            main.post { onReadings(readings) }
+            return true
+        }
+
+        try {
+            while (true) {
+                when (micMode) {
+                    MicMode.OFF -> break
+                    MicMode.ON -> {
+                        if (!recording) {
+                            detector = ToneDetector(tones)
+                            rec.startRecording()
+                            recording = true
+                        }
+                        if (!readAndProcess()) break
+                    }
+                    MicMode.CHECKING -> {
+                        // One short check...
+                        detector = ToneDetector(tones)
+                        if (!recording) {
+                            rec.startRecording()
+                            recording = true
+                        }
+                        var n = 0
+                        while (n < DetectionConfig.CHECK_BLOCKS && micMode == MicMode.CHECKING) {
+                            if (!readAndProcess()) return
+                            n++
+                        }
+                        if (micMode != MicMode.CHECKING) continue // switched to ON mid-check: keep recording
+                        rec.stop()
+                        recording = false
+                        // ...then the mic is off until the next one.
+                        val until = SystemClock.elapsedRealtime() + DetectionConfig.CHECK_EVERY_MS - DetectionConfig.CHECK_MS
+                        while (micMode == MicMode.CHECKING && SystemClock.elapsedRealtime() < until) Thread.sleep(100)
+                    }
+                }
+            }
+        } catch (e: InterruptedException) {
+            // stopping
         } catch (e: Exception) {
             fail("Microphone error: ${e.message}")
         } finally {
-            try {
-                rec.stop()
-            } catch (e: Exception) {
-                // already stopped
+            if (recording) {
+                try {
+                    rec.stop()
+                } catch (e: Exception) {
+                    // already stopped
+                }
             }
             rec.release()
         }
     }
 
     private fun onReadings(readings: List<BusReading>) {
-        if (!listening) return
+        if (micMode == MicMode.OFF) return
         val now = SystemClock.elapsedRealtime()
+
+        // Bus stop signal: at a stop while we hear it, left once it has been quiet for a while.
+        var stopChanged = false
+        readings.firstOrNull { it.busId == Stops.TONE.id }?.let { s ->
+            if (s.hitRatio >= Stops.HEARD_RATIO) {
+                stopLastHeard = now
+                if (!AppState.atStop) {
+                    AppState.atStop = true
+                    stopChanged = true
+                }
+            }
+        }
+        if (AppState.atStop && now - stopLastHeard > Stops.LEAVE_MS) {
+            AppState.atStop = false
+            stopChanged = true
+        }
+
+        // On board: at a stop and our bus has gone quiet means we got off.
+        val onBoard = AppState.onBoardBus
+        if (onBoard != null) {
+            val paid = readings.firstOrNull { it.busId == onBoard }
+            if (paid != null && paid.hitRatio >= DetectionConfig.HEARD_RATIO) paidBusLastHeard = now
+            if (AppState.atStop && now - paidBusLastHeard > DetectionConfig.GOT_OFF_SILENCE_MS) {
+                resumeListening(manual = false)
+                return
+            }
+        }
+
         for (r in readings) {
-            if (!listening) return
+            if (r.busId == Stops.TONE.id) continue
+            if (micMode == MicMode.OFF) return
             val auto = autoResumedFor
             if (auto != null && !BusGate.isBlocked(auto)) autoResumedFor = null
             if (auto != null && r.busId == auto && r.detected && BusGate.isBlocked(auto)) {
@@ -290,11 +377,12 @@ class BiboService : Service() {
             val bus = BusGate.update(r, now)
             if (bus != null) Payments.onBusDetected(this, bus)
         }
+        if (stopChanged) applyMicState()
         if (blockCount++ % 4 == 0) AppState.readings = readings
     }
 
     private fun onMicSilenced() {
-        if (silenceWarned || !listening) return
+        if (silenceWarned || micMode == MicMode.OFF) return
         silenceWarned = true
         Notifications.showMicBlocked(this)
     }

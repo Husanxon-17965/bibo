@@ -140,6 +140,7 @@ object Notifications {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openApp(ctx))
             .setAutoCancel(true)
+        if (ride.companions < 3) b.addAction(0, "Add companion", action(ctx, ActionReceiver.ADD_COMPANION, bus.id, rideId = ride.id))
         if (withDispute) b.addAction(0, "Dispute", action(ctx, ActionReceiver.DISPUTE, bus.id, rideId = ride.id))
         notify(ctx, rideNotificationId(bus.id), b.build())
     }

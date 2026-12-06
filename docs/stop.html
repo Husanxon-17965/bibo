@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7000FF">
+<title>BIBO bus stop signal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #7000FF; --brand-text: #6200DB;
+    --bg: #FFFFFF; --surface: #F6F4FB; --tint: #EEE8FD;
+    --text: #15121F; --muted: #575368; --border: #E4E0EE;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --brand-text: #B49BFF;
+      --bg: #0E0C15; --surface: #1B1728; --tint: #241E38;
+      --text: #F3F1F8; --muted: #A9A4BB; --border: #2E2843;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.45; }
+  main { max-width: 520px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { font-family: "Space Grotesk", Inter, sans-serif; font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; }
+  .stops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
+  .stop {
+    padding: 14px 10px; border-radius: 16px; cursor: pointer; font: 600 16px Inter, sans-serif;
+    background: var(--surface); color: var(--text); border: 2px solid var(--border); min-height: 56px;
+  }
+  .stop[aria-pressed="true"] { border-color: var(--brand); background: var(--tint); color: var(--brand-text); }
+  .sign {
+    border-radius: 24px; padding: 28px 20px; margin-bottom: 16px; text-align: center;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .sign .stopname { font-family: "Space Grotesk", sans-serif; font-size: 40px; font-weight: 700; line-height: 1.1; }
+  .sign .state { margin-top: 8px; color: var(--muted); display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); position: relative; }
+  .on .dot { background: var(--brand); }
+  .on .dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--brand); animation: pulse 1.4s ease-out infinite; }
+  @keyframes pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .on .dot::after { animation: none; } }
+  .on .state { color: var(--brand-text); }
+  .freq { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .btn { width: 100%; min-height: 64px; border-radius: 16px; font: 600 18px Inter, sans-serif; cursor: pointer; border: 2px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 12px; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin: 16px 0 12px; }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+  input[type=range] { width: 100%; accent-color: var(--brand); height: 48px; }
+  .hint { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  a { color: var(--brand-text); }
+</style>
+</head>
+<body>
+<main>
+  <h1>BIBO bus stop signal</h1>
+  <p class="sub">This device acts as the bus stop. Phones with BIBO that come close turn their microphone on by themselves, and turn it off again when they walk away.</p>
+
+  <p class="label">Stop</p>
+  <div class="stops" id="stops"></div>
+
+  <div class="sign" id="sign">
+    <div class="stopname" id="stopName">Chilanzar</div>
+    <div class="state"><span class="dot" aria-hidden="true"></span><span id="stateText">Signal off</span></div>
+    <div class="freq">17,500 Hz · inaudible</div>
+  </div>
+
+  <button class="btn primary" id="toggle">Start bus stop signal</button>
+
+  <div class="panel">
+    <div class="row"><span class="label" style="margin:0">Volume</span><span id="volVal">60%</span></div>
+    <input type="range" id="vol" min="0" max="1" step="0.05" value="0.6" aria-label="Volume">
+    <p class="hint">Turn the device volume up too. Laptop speakers may struggle at 17,500 Hz; a phone or a Bluetooth speaker works better.</p>
+  </div>
+
+  <p class="hint" id="wakeHint"></p>
+  <p class="hint">The bus itself plays its own signal: <a href="bus.html">open the bus signal</a> on another device. <a href="./">Back to BIBO</a></p>
+</main>
+
+<script>
+  // Must match Stops.TONE in the app.
+  const STOP_HZ = 17500;
+  const STOPS = ["Chilanzar", "Novza", "Chorsu"];
+  const RAMP_S = 0.08;
+
+  let stop = STOPS[0], ctx = null, osc = null, gain = null, playing = false, wakeLock = null;
+  const $ = (id) => document.getElementById(id);
+
+  function renderStops() {
+    $("stops").innerHTML = "";
+    for (const name of STOPS) {
+      const b = document.createElement("button");
+      b.className = "stop";
+      b.textContent = name;
+      b.setAttribute("aria-pressed", String(name === stop));
+      b.onclick = () => { stop = name; renderStops(); render(); };
+      $("stops").appendChild(b);
+    }
+  }
+
+  function render() {
+    $("stopName").textContent = stop;
+    $("sign").classList.toggle("on", playing);
+    $("stateText").textContent = playing ? "Broadcasting bus stop signal" : "Signal off";
+    $("toggle").textContent = playing ? "Stop the signal" : "Start bus stop signal";
+    $("toggle").classList.toggle("primary", !playing);
+  }
+
+  async function start() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    osc = ctx.createOscillator();
+    gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = STOP_HZ;
+    gain.gain.value = 0;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    gain.gain.linearRampToValueAtTime(Number($("vol").value), ctx.currentTime + RAMP_S);
+    playing = true;
+    render();
+    requestWakeLock();
+  }
+
+  function stopSignal() {
+    if (osc) {
+      const o = osc, g = gain, t = ctx.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0, t + RAMP_S);
+      o.stop(t + RAMP_S + 0.02);
+      o.onended = () => { o.disconnect(); g.disconnect(); };
+      osc = null; gain = null;
+    }
+    playing = false;
+    render();
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    $("wakeHint").textContent = "";
+  }
+
+  async function requestWakeLock() {
+    if (!("wakeLock" in navigator)) { $("wakeHint").textContent = "Keep this screen on while the signal plays."; return; }
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      $("wakeHint").textContent = "Screen will stay on while the signal plays.";
+    } catch (e) {
+      $("wakeHint").textContent = "Couldn't keep the screen on. Keep it on manually.";
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && playing) { requestWakeLock(); if (ctx) ctx.resume(); }
+  });
+
+  $("toggle").onclick = () => {
+    if (playing) stopSignal();
+    else start().catch((e) => { $("stateText").textContent = "Couldn't start audio: " + e.message; });
+  };
+  $("vol").oninput = () => {
+    const v = Number($("vol").value);
+    $("volVal").textContent = Math.round(v * 100) + "%";
+    if (gain && ctx) gain.gain.setTargetAtTime(v, ctx.currentTime, 0.02);
+  };
+
+  renderStops();
+  render();
+</script>
+</body>
+</html>

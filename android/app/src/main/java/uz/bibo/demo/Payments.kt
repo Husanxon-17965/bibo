@@ -28,6 +28,7 @@ object Payments {
             return
         }
         Notifications.showAsk(ctx, bus, quote, store.companions, now)
+        BiboService.current?.applyMicState() // keep the mic on while the question is open
         val sec = store.autoConfirmSec
         if (sec > 0) main.postDelayed({ confirm(ctx, bus.id, now, 0) }, sec * 1000L)
     }
@@ -70,6 +71,32 @@ object Payments {
         Notifications.showPaid(ctx, bus, ride, hint, withDispute = store.autoPay)
         BiboService.current?.goOnBoard(bus.id)
         return true
+    }
+
+    /**
+     * Adds a companion to a ride already paid (they pay the same fare). Returns an error message, or null.
+     */
+    fun addCompanion(context: Context, rideId: String): String? {
+        val ctx = context.applicationContext
+        val store = Store(ctx)
+        val rides = store.rides()
+        val ride = rides.firstOrNull { it.id == rideId && !it.refunded } ?: return "This ride can't be changed."
+        if (ride.companions >= 3) return "Up to 3 companions per ride."
+        val newBalance = store.balance - ride.fare
+        if (ride.fare > 0 && newBalance < Fares.CREDIT_LIMIT) return "Balance too low, please tap the validator."
+        val updated = ride.copy(
+            companions = ride.companions + 1,
+            total = ride.total + ride.fare,
+            covered = ride.covered || (ride.fare > 0 && newBalance < 0),
+        )
+        store.saveRides(rides.map { if (it.id == rideId) updated else it })
+        store.balance = newBalance
+        AppState.changed()
+        Buses.byId(ride.busId)?.let { bus ->
+            val hint = Fares.nextHint(store.rides(), store.dayPassDate, System.currentTimeMillis())
+            Notifications.showPaid(ctx, bus, updated, hint, withDispute = store.autoPay)
+        }
+        return null
     }
 
     /** Not my bus, or the notification was swiped away. */

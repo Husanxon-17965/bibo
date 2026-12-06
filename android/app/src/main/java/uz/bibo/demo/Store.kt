@@ -114,7 +114,12 @@ class Store(context: Context) {
         get() = p.getInt("resumeAfterMin", 30)
         set(v) = p.edit().putInt("resumeAfterMin", v).apply()
 
-    /** Listen only near bus stops (uses location on the phone). */
+    /** Listen only at bus stops (bus stop signal). False = always listen. */
+    var stopMode: Boolean
+        get() = p.getBoolean("stopMode", true)
+        set(v) = p.edit().putBoolean("stopMode", v).apply()
+
+    /** Also use GPS bus stops (uses location on the phone). */
     var smartStops: Boolean
         get() = p.getBoolean("smartStops", false)
         set(v) = p.edit().putBoolean("smartStops", v).apply()

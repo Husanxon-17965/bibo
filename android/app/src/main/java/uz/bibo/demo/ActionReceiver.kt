@@ -18,6 +18,7 @@ class ActionReceiver : BroadcastReceiver() {
             DISMISSED -> Payments.decline(context, busId, at, cancelNotification = false)
             DISPUTE -> intent.getStringExtra(EXTRA_RIDE)?.let { Payments.dispute(context, it) }
             PAUSE -> BiboControl.stop(context)
+            ADD_COMPANION -> intent.getStringExtra(EXTRA_RIDE)?.let { Payments.addCompanion(context, it) }
             RESUME -> BiboService.current?.resumeListening(manual = true)
             AUTO_RESUME -> BiboService.current?.resumeListening(manual = false)
             ACTIVITY -> {
@@ -38,6 +39,7 @@ class ActionReceiver : BroadcastReceiver() {
         const val DISPUTE = "uz.bibo.demo.DISPUTE"
         const val PAUSE = "uz.bibo.demo.PAUSE"
         const val RESUME = "uz.bibo.demo.RESUME"
+        const val ADD_COMPANION = "uz.bibo.demo.ADD_COMPANION"
         const val AUTO_RESUME = "uz.bibo.demo.AUTO_RESUME"
         const val ACTIVITY = "uz.bibo.demo.ACTIVITY"
         const val EXTRA_BUS = "bus"

@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
+/** ON: listening. CHECKING: off except a short check every 10 s. OFF: BIBO off. */
+enum class MicMode { OFF, CHECKING, ON }
+
 /** In-memory state shared by the service and the UI. Main thread only. */
 object AppState {
     var running by mutableStateOf(false)
@@ -16,8 +19,11 @@ object AppState {
     var onBoardBus by mutableStateOf<String?>(null)
     var onBoardSince = 0L
 
-    /** True while the mic is actually open. */
-    var micOn by mutableStateOf(false)
+    /** What the mic is doing now. */
+    var micMode by mutableStateOf(MicMode.OFF)
+
+    /** We hear a bus stop signal. */
+    var atStop by mutableStateOf(false)
 
     /** "Listen only near bus stops": the stop we are at (null = none), and whether we have a position yet. */
     var nearStop by mutableStateOf<String?>(null)
