@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7000FF">
+<title>BIBO bus signal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #7000FF; --brand-text: #6200DB;
+    --bg: #FFFFFF; --surface: #F6F4FB; --tint: #EEE8FD;
+    --text: #15121F; --muted: #575368; --border: #E4E0EE; --success: #0B7A3B;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --brand-text: #B49BFF;
+      --bg: #0E0C15; --surface: #1B1728; --tint: #241E38;
+      --text: #F3F1F8; --muted: #A9A4BB; --border: #2E2843; --success: #5DD58F;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.45;
+  }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1, h2, .big { font-family: "Space Grotesk", Inter, sans-serif; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; }
+
+  .buses { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .bus {
+    text-align: left; padding: 16px; border-radius: 16px; cursor: pointer;
+    background: var(--surface); color: var(--text); border: 2px solid var(--border);
+    font: inherit;
+  }
+  .bus .num { font-family: "Space Grotesk", sans-serif; font-size: 28px; font-weight: 700; display: block; }
+  .bus .route { font-size: 13px; color: var(--muted); display: block; }
+  .bus[aria-pressed="true"] { border-color: var(--brand); background: var(--tint); }
+  .bus[aria-pressed="true"] .num { color: var(--brand-text); }
+
+  .status {
+    border-radius: 20px; padding: 20px; margin-bottom: 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+  }
+  .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--muted); flex: none; position: relative; }
+  .on .dot { background: var(--brand); }
+  .on .dot::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    border: 3px solid var(--brand); animation: pulse 1.4s ease-out infinite;
+  }
+  @keyframes pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .on .dot::after { animation: none; } }
+  .status-title { font-weight: 600; }
+  .status-freq { font-family: "Space Grotesk", sans-serif; font-size: 32px; font-weight: 700; line-height: 1.1; }
+  .on .status-freq { color: var(--brand-text); }
+  .status-note { font-size: 13px; color: var(--muted); }
+
+  .actions { display: grid; gap: 12px; margin-bottom: 28px; }
+  .btn {
+    min-height: 64px; border-radius: 16px; font: 600 18px Inter, sans-serif; cursor: pointer;
+    border: 2px solid var(--border); background: var(--bg); color: var(--text);
+  }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: default; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--brand); height: 48px; }
+  input[type=number] {
+    width: 100%; min-height: 48px; border-radius: 12px; padding: 0 12px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text); font: 500 17px Inter, sans-serif;
+  }
+  .small-btn {
+    min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font: 600 15px Inter, sans-serif; cursor: pointer; flex: none;
+  }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  .err { color: #C4003B; }
+  @media (prefers-color-scheme: dark) { .err { color: #FF7A9C; } }
+  a { color: var(--brand-text); }
+</style>
+</head>
+<body>
+<main>
+  <h1>BIBO bus signal</h1>
+  <p class="sub">This phone acts as the bus. When the doors close, it plays the inaudible BIBO tone.</p>
+
+  <p class="label">Bus</p>
+  <div class="buses" id="buses"></div>
+
+  <div class="status" id="status">
+    <span class="dot" aria-hidden="true"></span>
+    <div>
+      <div class="status-title" id="statusTitle">Doors open · Silent</div>
+      <div class="status-freq" id="statusFreq">18,500 Hz</div>
+      <div class="status-note" id="statusNote">Tap "Doors closed" to start the signal.</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" id="closeBtn">Doors closed · Bus moving</button>
+    <button class="btn" id="openBtn" disabled>Doors open</button>
+  </div>
+
+  <div class="panel">
+    <div class="row"><span class="label" style="margin:0">Volume</span><span id="volVal">50%</span></div>
+    <input type="range" id="vol" min="0" max="1" step="0.05" value="0.5" aria-label="Volume">
+    <p class="hint">Also set the phone's media volume high.</p>
+  </div>
+
+  <div class="panel">
+    <p class="label">Frequency override</p>
+    <div class="row">
+      <input type="number" id="override" min="17000" max="19500" step="50" placeholder="17,000 to 19,500 Hz" inputmode="numeric">
+      <button class="small-btn" id="clearOverride">Clear</button>
+    </div>
+    <p class="hint" id="overrideHint">Use only if this phone's speaker can't play the bus frequency. The passenger app must listen on the same frequency.</p>
+  </div>
+
+  <p class="hint" id="wakeHint"></p>
+  <p class="hint"><a href="./">Back to BIBO</a></p>
+</main>
+
+<script>
+  const BUSES = [
+    { id: "67", route: "Chilanzar → Novza", freq: 18500 },
+    { id: "11", route: "Novza → Chorsu", freq: 19000 },
+  ];
+  const MIN_HZ = 17000, MAX_HZ = 19500;
+  const RAMP_S = 0.08; // fade in/out so starting and stopping makes no audible click
+
+  let selected = BUSES[0];
+  let ctx = null, osc = null, gain = null, playing = false, wakeLock = null;
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => n.toLocaleString("en-US");
+
+  function overrideHz() {
+    const v = Number($("override").value);
+    return v >= MIN_HZ && v <= MAX_HZ ? v : null;
+  }
+  function currentHz() { return overrideHz() || selected.freq; }
+
+  function renderBuses() {
+    $("buses").innerHTML = "";
+    for (const bus of BUSES) {
+      const b = document.createElement("button");
+      b.className = "bus";
+      b.setAttribute("aria-pressed", String(bus === selected));
+      b.innerHTML = `<span class="num">#${bus.id}</span><span class="route">${bus.route}</span><span class="route">${fmt(bus.freq)} Hz</span>`;
+      b.onclick = () => { selected = bus; renderBuses(); applyFreq(); render(); };
+      $("buses").appendChild(b);
+    }
+  }
+
+  function render() {
+    $("status").classList.toggle("on", playing);
+    $("statusTitle").textContent = playing ? `Broadcasting signal · Bus #${selected.id}` : "Doors open · Silent";
+    $("statusFreq").textContent = `${fmt(currentHz())} Hz`;
+    $("statusNote").textContent = playing
+      ? "Keep this page open. Press Doors open to stop."
+      : `Tap "Doors closed" to start the signal.`;
+    $("closeBtn").disabled = playing;
+    $("openBtn").disabled = !playing;
+  }
+
+  function applyFreq() {
+    if (osc && ctx) osc.frequency.setTargetAtTime(currentHz(), ctx.currentTime, 0.01);
+  }
+
+  async function start() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    stopNodes();
+    osc = ctx.createOscillator();
+    gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = currentHz();
+    gain.gain.value = 0;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    gain.gain.linearRampToValueAtTime(Number($("vol").value), ctx.currentTime + RAMP_S);
+    playing = true;
+    render();
+    requestWakeLock();
+  }
+
+  function stopNodes() {
+    if (!osc) return;
+    const o = osc, g = gain, t = ctx.currentTime;
+    g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(0, t + RAMP_S);
+    o.stop(t + RAMP_S + 0.02);
+    o.onended = () => { o.disconnect(); g.disconnect(); };
+    osc = null; gain = null;
+  }
+
+  function stop() {
+    stopNodes();
+    playing = false;
+    render();
+    releaseWakeLock();
+  }
+
+  async function requestWakeLock() {
+    if (!("wakeLock" in navigator)) { $("wakeHint").textContent = "Screen lock: keep the screen on manually (Wake Lock not supported)."; return; }
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      $("wakeHint").textContent = "Screen will stay on while broadcasting.";
+    } catch (e) {
+      $("wakeHint").textContent = "Couldn't keep the screen on. Keep it on manually.";
+    }
+  }
+  function releaseWakeLock() {
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    $("wakeHint").textContent = "";
+  }
+  // The browser drops the wake lock when the page is hidden; take it back on return.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && playing) {
+      requestWakeLock();
+      if (ctx) ctx.resume();
+    }
+  });
+
+  $("closeBtn").onclick = () => start().catch((e) => {
+    $("statusNote").textContent = "Couldn't start audio: " + e.message;
+  });
+  $("openBtn").onclick = stop;
+
+  $("vol").oninput = () => {
+    const v = Number($("vol").value);
+    $("volVal").textContent = Math.round(v * 100) + "%";
+    if (gain && ctx) gain.gain.setTargetAtTime(v, ctx.currentTime, 0.02);
+  };
+
+  $("override").oninput = () => {
+    const raw = $("override").value;
+    const ok = raw === "" || overrideHz() !== null;
+    $("overrideHint").classList.toggle("err", !ok);
+    $("overrideHint").textContent = ok
+      ? (raw ? `Override active: ${fmt(overrideHz())} Hz instead of ${fmt(selected.freq)} Hz.` : "Use only if this phone's speaker can't play the bus frequency. The passenger app must listen on the same frequency.")
+      : "Enter a number from 17,000 to 19,500.";
+    applyFreq();
+    render();
+  };
+  $("clearOverride").onclick = () => { $("override").value = ""; $("override").oninput(); };
+
+  renderBuses();
+  render();
+</script>
+</body>
+</html>
