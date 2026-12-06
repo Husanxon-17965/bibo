@@ -73,7 +73,7 @@
   .hero h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.05; margin: 0 0 20px; }
   .hero p { color: var(--muted); font-size: 19px; max-width: 540px; margin: 0 0 28px; }
   .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .fine { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  .hero .fine { color: var(--muted); font-size: 14px; margin: 16px 0 0; }
   @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
 
   /* Phone mockup */
@@ -86,10 +86,10 @@
     display: flex; flex-direction: column; align-items: center; padding: 14px 12px;
   }
   .status { width: 100%; display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text); padding: 0 10px; }
-  .lock-time { font: 700 64px "Space Grotesk", sans-serif; color: var(--text); margin-top: 64px; opacity: .9; }
-  .lock-date { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  .lock-time { font: 700 60px "Space Grotesk", sans-serif; color: var(--text); margin-top: 24px; line-height: 1.1; opacity: .9; }
+  .lock-date { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
   .notif {
-    position: absolute; top: 42px; left: 10px; right: 10px;
+    width: 100%;
     background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 12px 14px;
     animation: drop .6s cubic-bezier(.2,.9,.3,1.2) .4s both;
   }
