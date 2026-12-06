@@ -258,12 +258,7 @@ fun PendingCard(bus: Bus, detectedAt: Long, onDone: () -> Unit = {}) {
         Text("Bus #${bus.id} · ${uzs(q.total)}", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         Text("${bus.route}. Pay for this ride?")
         PrimaryButton("Confirm", { Payments.confirm(ctx, bus.id, detectedAt, 0); onDone() })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (store.companions == 0) {
-                SecondaryButton("Pay for 2", { Payments.confirm(ctx, bus.id, detectedAt, 1); onDone() }, Modifier.weight(1f))
-            }
-            SecondaryButton("Not my bus", { Payments.decline(ctx, bus.id, detectedAt, true); onDone() }, Modifier.weight(1f))
-        }
+        SecondaryButton("Not my bus", { Payments.decline(ctx, bus.id, detectedAt, true); onDone() })
     }
 }
 

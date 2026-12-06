@@ -34,7 +34,6 @@ fun ConfirmScreen(busId: String, onDone: () -> Unit) {
     }
     val rides = store.rides()
     val q = Fares.quote(rides, store.balance, store.companions, store.dayPassDate, at)
-    val qFor2 = Fares.quote(rides, store.balance, 1, store.dayPassDate, at)
     val labels = buildList {
         when {
             q.dayPass -> add("Day pass")
@@ -62,9 +61,6 @@ fun ConfirmScreen(busId: String, onDone: () -> Unit) {
         Spacer(Modifier.weight(1f))
         Text("Pay for this ride?", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         PrimaryButton("Confirm · ${uzs(q.total)}", { Payments.confirm(ctx, bus.id, at, 0); onDone() }, enabled = q.allowed)
-        if (store.companions == 0) {
-            SecondaryButton("Pay for 2 · ${uzs(qFor2.total)}", { Payments.confirm(ctx, bus.id, at, 1); onDone() }, enabled = qFor2.allowed)
-        }
         TextButton(onClick = { Payments.decline(ctx, bus.id, at, true); onDone() }, modifier = Modifier.fillMaxWidth()) {
             Text("Not my bus", color = brandText(), fontSize = 16.sp)
         }

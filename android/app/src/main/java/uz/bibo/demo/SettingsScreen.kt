@@ -40,6 +40,8 @@ fun SettingsScreen(onSignalTest: () -> Unit) {
             }
         }
 
+        BusStopsPanel(store)
+
         Panel {
             SectionTitle("After paying")
             ChoiceRow("Turn the mic off until I get off", "Saves battery. BIBO notices when you get off the bus.", store.micOffAfterPay) {

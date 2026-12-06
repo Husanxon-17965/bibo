@@ -114,6 +114,25 @@ class Store(context: Context) {
         get() = p.getInt("resumeAfterMin", 30)
         set(v) = p.edit().putInt("resumeAfterMin", v).apply()
 
+    /** Listen only near bus stops (uses location on the phone). */
+    var smartStops: Boolean
+        get() = p.getBoolean("smartStops", false)
+        set(v) = p.edit().putBoolean("smartStops", v).apply()
+
+    fun customStops(): List<Stop> {
+        val arr = JSONArray(p.getString("customStops", "[]"))
+        return (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            Stop(o.getString("name"), o.getDouble("lat"), o.getDouble("lng"))
+        }
+    }
+
+    fun saveCustomStops(stops: List<Stop>) {
+        val arr = JSONArray()
+        stops.forEach { arr.put(JSONObject().put("name", it.name).put("lat", it.lat).put("lng", it.lng)) }
+        p.edit().putString("customStops", arr.toString()).apply()
+    }
+
     var biboOn: Boolean
         get() = p.getBoolean("biboOn", false)
         set(v) = p.edit().putBoolean("biboOn", v).apply()

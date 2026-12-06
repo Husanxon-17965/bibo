@@ -79,6 +79,7 @@ object Payments {
         if (store.pendingAt(busId) == detectedAt) store.clearPending(busId)
         BusGate.block(busId)
         if (cancelNotification) Notifications.cancelRide(ctx, busId)
+        BiboService.current?.applyMicState()
         AppState.changed()
     }
 

@@ -110,6 +110,11 @@ private fun BiboCard(store: Store) {
                         Text("On board Bus #$onBoard · Mic off", color = successColor(), fontWeight = FontWeight.Medium)
                         Text("The mic turns back on when you get off.", color = muted(), fontSize = 13.sp)
                     }
+                    running && !AppState.micOn && store.smartStops -> {
+                        Text("Mic off · No bus stop nearby", color = muted(), fontWeight = FontWeight.Medium)
+                        Text("The mic turns on when you reach a bus stop.", color = muted(), fontSize = 13.sp)
+                    }
+                    running && AppState.nearStop != null -> Text("At ${AppState.nearStop} stop · Listening for buses", color = successColor(), fontWeight = FontWeight.Medium)
                     running -> Text("Listening for buses", color = successColor(), fontWeight = FontWeight.Medium)
                     killed -> Text(
                         "Paused, tap to resume",

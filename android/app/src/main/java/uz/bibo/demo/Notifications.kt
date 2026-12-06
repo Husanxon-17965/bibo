@@ -65,7 +65,7 @@ object Notifications {
 
     const val ID_MIC_BLOCKED = 2
 
-    fun service(ctx: Context, onBoardBus: String? = null): Notification {
+    fun service(ctx: Context, title: String, text: String, showGotOff: Boolean = false): Notification {
         val b = NotificationCompat.Builder(ctx, CH_STATUS)
             .setSmallIcon(R.drawable.ic_bus)
             .setColor(BRAND_COLOR)
@@ -73,14 +73,8 @@ object Notifications {
             .setOnlyAlertOnce(true)
             .setContentIntent(openApp(ctx))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        if (onBoardBus == null) {
-            b.setContentTitle("BIBO is on · Listening for buses")
-                .setContentText("Listens for the bus signal only. Never records audio.")
-        } else {
-            b.setContentTitle("On board Bus #$onBoardBus · Mic off")
-                .setContentText("Paid. The mic turns back on when you get off.")
-                .addAction(0, "I got off", action(ctx, ActionReceiver.RESUME, ""))
-        }
+        b.setContentTitle(title).setContentText(text)
+        if (showGotOff) b.addAction(0, "I got off", action(ctx, ActionReceiver.RESUME, ""))
         b.addAction(0, "Pause", action(ctx, ActionReceiver.PAUSE, ""))
         return b.build()
     }
