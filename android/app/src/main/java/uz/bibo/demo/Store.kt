@@ -1,0 +1,110 @@
+package uz.bibo.demo
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class Ride(
+    val id: String,
+    val busId: String,
+    val route: String,
+    val time: Long,
+    val fare: Int,
+    val companions: Int,
+    val total: Int,
+    val tier: Int,
+    val dayPass: Boolean,
+    val covered: Boolean,
+    val refunded: Boolean,
+) {
+    fun labels(): List<String> = buildList {
+        if (dayPass) {
+            add("Day pass")
+        } else {
+            when (tier) {
+                1 -> add("Transfer discount applied")
+                2, 3 -> add("Free transfer")
+            }
+        }
+        if (companions > 0) add("Companion ×$companions")
+        if (covered) add("Uzum covered")
+        if (refunded) add("Refunded")
+    }
+
+    fun toJson(): JSONObject = JSONObject()
+        .put("id", id).put("busId", busId).put("route", route).put("time", time)
+        .put("fare", fare).put("companions", companions).put("total", total).put("tier", tier)
+        .put("dayPass", dayPass).put("covered", covered).put("refunded", refunded)
+
+    companion object {
+        fun fromJson(o: JSONObject) = Ride(
+            id = o.getString("id"),
+            busId = o.getString("busId"),
+            route = o.optString("route"),
+            time = o.getLong("time"),
+            fare = o.getInt("fare"),
+            companions = o.optInt("companions"),
+            total = o.getInt("total"),
+            tier = o.optInt("tier"),
+            dayPass = o.optBoolean("dayPass"),
+            covered = o.optBoolean("covered"),
+            refunded = o.optBoolean("refunded"),
+        )
+    }
+}
+
+/** All demo data lives here, on the phone. No real money. */
+class Store(context: Context) {
+    private val p = context.applicationContext.getSharedPreferences("bibo", Context.MODE_PRIVATE)
+
+    var balance: Int
+        get() = p.getInt("balance", 48_000)
+        set(v) = p.edit().putInt("balance", v).apply()
+
+    var companions: Int
+        get() = p.getInt("companions", 0)
+        set(v) = p.edit().putInt("companions", v).apply()
+
+    var autoPay: Boolean
+        get() = p.getBoolean("autoPay", false)
+        set(v) = p.edit().putBoolean("autoPay", v).apply()
+
+    /** 20, 120, or 0 for never. */
+    var autoConfirmSec: Int
+        get() = p.getInt("autoConfirmSec", 120)
+        set(v) = p.edit().putInt("autoConfirmSec", v).apply()
+
+    var dayPassDate: String?
+        get() = p.getString("dayPassDate", null)
+        set(v) = p.edit().putString("dayPassDate", v).apply()
+
+    var biboOn: Boolean
+        get() = p.getBoolean("biboOn", false)
+        set(v) = p.edit().putBoolean("biboOn", v).apply()
+
+    fun rides(): List<Ride> {
+        val arr = JSONArray(p.getString("rides", "[]"))
+        return (0 until arr.length()).map { Ride.fromJson(arr.getJSONObject(it)) }
+    }
+
+    fun saveRides(rides: List<Ride>) {
+        val arr = JSONArray()
+        rides.forEach { arr.put(it.toJson()) }
+        p.edit().putString("rides", arr.toString()).apply()
+    }
+
+    /** Detection time of the ride waiting for confirmation on this bus, or 0. */
+    fun pendingAt(busId: String): Long = p.getLong("pending_$busId", 0L)
+
+    fun setPending(busId: String, at: Long) {
+        p.edit().putLong("pending_$busId", at).apply()
+    }
+
+    fun clearPending(busId: String) {
+        p.edit().remove("pending_$busId").apply()
+    }
+
+    fun clearAll() {
+        p.edit().clear().apply()
+    }
+}
