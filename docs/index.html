@@ -2,17 +2,336 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BIBO by Uzum</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BIBO by Uzum · Pay for the bus without reaching the validator</title>
+<meta name="description" content="BIBO hears the bus when its doors close and asks you to pay with one tap on a notification. No need to reach the validator or open an app.">
+<meta name="theme-color" content="#7000FF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 48px 24px; background: #fff; color: #15121F; }
-  a.btn { display: inline-block; background: #7000FF; color: #fff; padding: 14px 24px; border-radius: 16px; text-decoration: none; font-weight: 600; }
-  @media (prefers-color-scheme: dark) { body { background: #0E0C15; color: #F3F1F8; } }
+  :root {
+    --brand: #7000FF; --brand-text: #6200DB;
+    --bg: #FFFFFF; --surface: #F6F4FB; --tint: #EEE8FD; --card: #FFFFFF;
+    --text: #15121F; --muted: #575368; --border: #E4E0EE; --success: #0B7A3B;
+    --phone: #15121F; --screen: #EEE8FD;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --brand-text: #B49BFF;
+      --bg: #0E0C15; --surface: #1B1728; --tint: #241E38; --card: #1B1728;
+      --text: #F3F1F8; --muted: #A9A4BB; --border: #2E2843; --success: #5DD58F;
+      --phone: #2E2843; --screen: #15121F;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: Inter, system-ui, sans-serif; font-size: 17px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, .num, .price { font-family: "Space Grotesk", Inter, sans-serif; letter-spacing: -0.01em; }
+  a { color: var(--brand-text); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  section { padding: 64px 0; }
+  section + section { border-top: 1px solid var(--border); }
+  .eyebrow { color: var(--brand-text); font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 8px; }
+  h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  .lead { color: var(--muted); max-width: 620px; margin: 0 0 32px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 52px; padding: 0 24px; border-radius: 16px;
+    font: 600 16px Inter, sans-serif; text-decoration: none; cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: #5F00D9; }
+  .btn-secondary { border-color: var(--border); color: var(--text); background: var(--bg); }
+  .btn-secondary:hover { border-color: var(--brand-text); }
+  .btn-small { min-height: 44px; padding: 0 16px; font-size: 15px; border-radius: 12px; }
+  .btn:focus-visible, a:focus-visible { outline: 3px solid var(--brand-text); outline-offset: 3px; }
+
+  /* Header */
+  header { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .nav { display: flex; align-items: center; gap: 24px; height: 68px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 600; }
+  .mark {
+    width: 34px; height: 34px; border-radius: 11px; background: var(--brand); color: #fff;
+    display: grid; place-items: center; font: 700 18px "Space Grotesk", sans-serif; flex: none;
+  }
+  .links { display: flex; gap: 24px; margin-left: auto; }
+  .links a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 15px; }
+  .links a:hover { color: var(--text); }
+  @media (max-width: 720px) { .links { display: none; } .nav .btn { margin-left: auto; } }
+
+  /* Hero */
+  .hero { padding: 56px 0 72px; }
+  .hero-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
+  .hero h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.05; margin: 0 0 20px; }
+  .hero p { color: var(--muted); font-size: 19px; max-width: 540px; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .fine { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+
+  /* Phone mockup */
+  .phone {
+    width: 300px; max-width: 100%; margin: 0 auto; aspect-ratio: 9 / 18.5;
+    background: var(--phone); border-radius: 44px; padding: 12px;
+  }
+  .screen {
+    height: 100%; border-radius: 34px; background: var(--screen); position: relative; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; padding: 14px 12px;
+  }
+  .status { width: 100%; display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text); padding: 0 10px; }
+  .lock-time { font: 700 64px "Space Grotesk", sans-serif; color: var(--text); margin-top: 64px; opacity: .9; }
+  .lock-date { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  .notif {
+    position: absolute; top: 42px; left: 10px; right: 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 12px 14px;
+    animation: drop .6s cubic-bezier(.2,.9,.3,1.2) .4s both;
+  }
+  @keyframes drop { from { transform: translateY(-140%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .notif { animation: none; } }
+  .notif-app { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .notif-app .mark { width: 18px; height: 18px; border-radius: 6px; font-size: 11px; }
+  .notif-title { font-weight: 600; font-size: 15px; margin-top: 6px; }
+  .notif-text { color: var(--muted); font-size: 13px; }
+  .notif-actions { display: flex; gap: 14px; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--brand-text); }
+  .paid {
+    position: absolute; bottom: 22px; left: 10px; right: 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 10px 14px; font-size: 13px;
+    animation: rise .5s ease-out 1.6s both;
+  }
+  .paid strong { color: var(--success); }
+  @keyframes rise { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .paid { animation: none; } }
+
+  /* Cards and steps */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 720px) { .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 24px; }
+  .card h3 { font-size: 21px; margin: 12px 0 6px; line-height: 1.25; }
+  .card p { color: var(--muted); margin: 0; font-size: 16px; }
+  .num {
+    width: 40px; height: 40px; border-radius: 12px; background: var(--tint); color: var(--brand-text);
+    display: grid; place-items: center; font-weight: 700; font-size: 18px;
+  }
+  .note { margin-top: 20px; color: var(--muted); font-size: 15px; max-width: 760px; }
+
+  /* Fares */
+  .fares { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .fares { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .fares { grid-template-columns: 1fr; } }
+  .fare { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 24px; }
+  .fare .label { color: var(--muted); font-size: 15px; }
+  .price { font-size: 34px; font-weight: 700; margin: 6px 0 2px; }
+  .price small { font-size: 16px; font-weight: 500; color: var(--muted); }
+  .fare.pass { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .fare.pass .label, .fare.pass .price small, .fare.pass p { color: rgba(255,255,255,.8); }
+  .fare p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  .extras { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
+  @media (max-width: 720px) { .extras { grid-template-columns: 1fr; } }
+
+  /* Try */
+  .try { background: var(--tint); border-radius: 28px; padding: 40px; display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .try h2 { margin-bottom: 6px; }
+  .try p { color: var(--muted); margin: 0; max-width: 560px; }
+
+  footer { border-top: 1px solid var(--border); padding: 32px 0 48px; color: var(--muted); font-size: 15px; }
+  footer .wrap { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  footer .mark { width: 26px; height: 26px; border-radius: 8px; font-size: 14px; }
 </style>
 </head>
 <body>
-  <h1>BIBO by Uzum</h1>
-  <p>Pay for the bus without reaching the validator. Full site coming soon.</p>
-  <p><a class="btn" href="https://github.com/Husanxon-17965/bibo/releases/latest/download/bibo.apk">Install the app (Android)</a></p>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="BIBO by Uzum, home"><span class="mark" aria-hidden="true">B</span>BIBO by Uzum</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#fares">Fares</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+    <a class="btn btn-primary btn-small" href="#install">Install the app</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">For Tashkent city buses</p>
+        <h1>Pay for the bus without reaching the validator.</h1>
+        <p>When the doors close, your phone hears the bus and shows a notification at the top of the screen, like an SMS. Tap Confirm and you have paid. No need to open any app.</p>
+        <div class="cta">
+          <a class="btn btn-primary apk" href="https://github.com/Husanxon-17965/bibo/releases/latest/download/bibo.apk">Install the app (Android)</a>
+          <a class="btn btn-secondary" href="#how">How it works</a>
+        </div>
+        <p class="fine">Free demo app for Android 8 and newer. Uses a demo balance, no real money.</p>
+      </div>
+
+      <div class="phone" role="img" aria-label="Phone lock screen showing a BIBO notification: Bus number 67, 2,500 UZS, Chilanzar to Novza, pay for this ride? with Confirm, Pay for 2 and Not my bus buttons.">
+        <div class="screen">
+          <div class="status"><span>08:42</span><span>5G 84%</span></div>
+          <div class="lock-time">08:42</div>
+          <div class="lock-date">Saturday, 6 December</div>
+          <div class="notif">
+            <div class="notif-app"><span class="mark">B</span>BIBO by Uzum · now</div>
+            <div class="notif-title">Bus #67 · 2,500 UZS</div>
+            <div class="notif-text">Chilanzar → Novza. Pay for this ride?</div>
+            <div class="notif-actions"><span>Confirm</span><span>Pay for 2</span><span>Not my bus</span></div>
+          </div>
+          <div class="paid"><strong>Paid 2,500 UZS</strong> · Bus #67<br><span style="color:var(--muted)">Next bus before 09:42 costs 1,500 UZS</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2>Three seconds, no validator</h2>
+      <p class="lead">A small unit on the bus plays a signal you can't hear. Your phone does the rest.</p>
+      <div class="grid-3">
+        <div class="card">
+          <div class="num">1</div>
+          <h3>The doors close and the bus plays a signal</h3>
+          <p>As the bus moves off, it plays an ultrasound tone. People can't hear it, but phones can.</p>
+        </div>
+        <div class="card">
+          <div class="num">2</div>
+          <h3>Your phone hears it</h3>
+          <p>With BIBO on, your phone recognises the bus in your pocket, even with the screen locked.</p>
+        </div>
+        <div class="card">
+          <div class="num">3</div>
+          <h3>Confirm from the notification</h3>
+          <p>"Bus #67 · 2,500 UZS. Pay for this ride?" Tap Confirm, like answering an SMS. Done.</p>
+        </div>
+      </div>
+      <p class="note">Travelling with someone? Tap Pay for 2. Wrong bus? Tap Not my bus and nothing is charged. You can also let BIBO pay automatically.</p>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <p class="eyebrow">Install on Android</p>
+      <h2>Ready in about a minute</h2>
+      <p class="lead">BIBO is a demo, so it installs from this page instead of the Play Store.</p>
+      <div class="grid-4">
+        <div class="card">
+          <div class="num">1</div>
+          <h3>Tap Install</h3>
+          <p>Tap the button below. Your browser downloads bibo.apk.</p>
+        </div>
+        <div class="card">
+          <div class="num">2</div>
+          <h3>Allow your browser</h3>
+          <p>If asked, allow your browser to install unknown apps. This is needed only once.</p>
+        </div>
+        <div class="card">
+          <div class="num">3</div>
+          <h3>Open the APK</h3>
+          <p>Open the downloaded file from the notification or Downloads and tap Install.</p>
+        </div>
+        <div class="card">
+          <div class="num">4</div>
+          <h3>Set up BIBO</h3>
+          <p>Open BIBO, register, add a demo card and turn BIBO on. Allow the microphone and notifications.</p>
+        </div>
+      </div>
+      <div class="cta" style="margin-top:28px">
+        <a class="btn btn-primary apk" href="https://github.com/Husanxon-17965/bibo/releases/latest/download/bibo.apk">Install the app (Android)</a>
+      </div>
+      <p class="note">On Xiaomi, Samsung, Honor and some other phones, set BIBO's battery usage to "No restrictions" so it keeps listening with the screen off.</p>
+    </div>
+  </section>
+
+  <section id="fares">
+    <div class="wrap">
+      <p class="eyebrow">Fares</p>
+      <h2>Ride more, pay less</h2>
+      <p class="lead">Transfers within an hour are cheaper, and the third and fourth rides are free.</p>
+      <div class="fares">
+        <div class="fare">
+          <div class="label">First ride</div>
+          <div class="price">2,500 <small>UZS</small></div>
+        </div>
+        <div class="fare">
+          <div class="label">Second ride</div>
+          <div class="price">1,500 <small>UZS</small></div>
+          <p>Within 60 minutes of the first.</p>
+        </div>
+        <div class="fare">
+          <div class="label">Third and fourth</div>
+          <div class="price">Free</div>
+          <p>Within the same 60 minutes.</p>
+        </div>
+        <div class="fare pass">
+          <div class="label">Day pass</div>
+          <div class="price">11,500 <small>UZS</small></div>
+          <p>Every ride that day is free.</p>
+        </div>
+      </div>
+      <div class="extras">
+        <div class="card">
+          <h3 style="margin-top:0">Pay for a companion</h3>
+          <p>Each companion pays the same fare as you for that ride.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Low balance? Uzum covers it</h3>
+          <p>Uzum covers your fare down to −5,000 UZS. It is repaid at your next top-up.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <p class="eyebrow">Privacy and trust</p>
+      <h2>Listens for one thing only</h2>
+      <p class="lead">BIBO looks for the bus signal and nothing else.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3 style="margin-top:0">Never records audio</h3>
+          <p>Sound is checked for the bus tone and thrown away at once. Nothing is recorded, saved or sent anywhere.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Only while BIBO is on</h3>
+          <p>Your phone listens only while BIBO is switched on, and Android always shows it in a notification. Pause it any time.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Refunds with one tap</h3>
+          <p>Charged for the wrong bus? Dispute any ride from your history and the money comes straight back.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="try">
+        <div>
+          <h2>Try the bus signal</h2>
+          <p>Open the signal page on a second phone. It plays the same tone as the bus, so you can watch BIBO pick it up.</p>
+        </div>
+        <a class="btn btn-primary" href="bus.html">Open the bus signal</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="mark" aria-hidden="true">B</span>
+    <span>BIBO by Uzum · Hackathon concept, Uzum Future Makers 2026</span>
+  </div>
+</footer>
+
 </body>
 </html>
