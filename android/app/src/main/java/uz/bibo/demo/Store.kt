@@ -78,6 +78,32 @@ class Store(context: Context) {
         get() = p.getString("dayPassDate", null)
         set(v) = p.edit().putString("dayPassDate", v).apply()
 
+    var onboarded: Boolean
+        get() = p.getBoolean("onboarded", false)
+        set(v) = p.edit().putBoolean("onboarded", v).apply()
+
+    var name: String
+        get() = p.getString("name", "") ?: ""
+        set(v) = p.edit().putString("name", v).apply()
+
+    /** 9 digits after +998. */
+    var phone: String
+        get() = p.getString("phone", "") ?: ""
+        set(v) = p.edit().putString("phone", v).apply()
+
+    /** Only the last 4 digits of the demo card are ever stored. */
+    var cardLast4: String
+        get() = p.getString("cardLast4", "") ?: ""
+        set(v) = p.edit().putString("cardLast4", v).apply()
+
+    var cardExpiry: String
+        get() = p.getString("cardExpiry", "") ?: ""
+        set(v) = p.edit().putString("cardExpiry", v).apply()
+
+    var cardName: String
+        get() = p.getString("cardName", "") ?: ""
+        set(v) = p.edit().putString("cardName", v).apply()
+
     var biboOn: Boolean
         get() = p.getBoolean("biboOn", false)
         set(v) = p.edit().putBoolean("biboOn", v).apply()

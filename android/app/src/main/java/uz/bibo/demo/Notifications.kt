@@ -39,10 +39,13 @@ object Notifications {
 
     fun rideNotificationId(busId: String) = 1000 + (busId.toIntOrNull() ?: 0)
 
-    private fun openApp(ctx: Context): PendingIntent {
+    /** Opens the app; with a bus id it opens on the confirm screen for that bus. */
+    private fun openApp(ctx: Context, confirmBusId: String? = null): PendingIntent {
         val intent = Intent(ctx, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        return PendingIntent.getActivity(ctx, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            .putExtra(MainActivity.EXTRA_CONFIRM_BUS, confirmBusId)
+        val requestCode = if (confirmBusId == null) 0 else rideNotificationId(confirmBusId)
+        return PendingIntent.getActivity(ctx, requestCode, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     private fun action(ctx: Context, action: String, busId: String, detectedAt: Long = 0L, rideId: String? = null): PendingIntent {
@@ -87,7 +90,7 @@ object Notifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(openApp(ctx))
+            .setContentIntent(openApp(ctx, bus.id))
             .setDeleteIntent(action(ctx, ActionReceiver.DISMISSED, bus.id, detectedAt))
             .addAction(0, "Confirm", action(ctx, ActionReceiver.CONFIRM, bus.id, detectedAt))
         if (companions == 0) b.addAction(0, "Pay for 2", action(ctx, ActionReceiver.PAY_FOR_2, bus.id, detectedAt))
