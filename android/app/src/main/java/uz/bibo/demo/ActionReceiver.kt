@@ -3,6 +3,7 @@ package uz.bibo.demo
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 
 /** Handles the notification buttons, so the passenger never has to open the app. */
 class ActionReceiver : BroadcastReceiver() {
@@ -17,6 +18,15 @@ class ActionReceiver : BroadcastReceiver() {
             DISMISSED -> Payments.decline(context, busId, at, cancelNotification = false)
             DISPUTE -> intent.getStringExtra(EXTRA_RIDE)?.let { Payments.dispute(context, it) }
             PAUSE -> BiboControl.stop(context)
+            RESUME -> BiboService.current?.resumeListening(manual = true)
+            AUTO_RESUME -> BiboService.current?.resumeListening(manual = false)
+            ACTIVITY -> {
+                // Ignore the walk to a seat right after boarding.
+                val onBoardFor = SystemClock.elapsedRealtime() - AppState.onBoardSince
+                if (AppState.onBoardBus != null && onBoardFor >= DetectionConfig.MIN_ON_BOARD_MS && OnBoardTriggers.gotOff(intent)) {
+                    BiboService.current?.resumeListening(manual = false)
+                }
+            }
         }
     }
 
@@ -27,6 +37,9 @@ class ActionReceiver : BroadcastReceiver() {
         const val DISMISSED = "uz.bibo.demo.DISMISSED"
         const val DISPUTE = "uz.bibo.demo.DISPUTE"
         const val PAUSE = "uz.bibo.demo.PAUSE"
+        const val RESUME = "uz.bibo.demo.RESUME"
+        const val AUTO_RESUME = "uz.bibo.demo.AUTO_RESUME"
+        const val ACTIVITY = "uz.bibo.demo.ACTIVITY"
         const val EXTRA_BUS = "bus"
         const val EXTRA_AT = "at"
         const val EXTRA_RIDE = "ride"

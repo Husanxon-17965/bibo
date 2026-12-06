@@ -249,7 +249,8 @@ private fun TurnOnStep(onDone: () -> Unit) {
         Panel {
             PermissionLine("1", "Microphone", "To hear the inaudible signal the bus plays when its doors close.")
             PermissionLine("2", "Notifications", "To ask \"Pay for this ride?\" at the top of your screen.")
-            PermissionLine("3", "Background activity", "So BIBO keeps listening with the screen off.")
+            PermissionLine("3", "Physical activity", "To notice when you get off the bus. The mic is off while you ride.")
+            PermissionLine("4", "Background activity", "So BIBO keeps working with the screen off.")
         }
         Text(
             "On Xiaomi, Samsung, Honor and some other phones, also open Settings > Apps > BIBO > Battery and choose \"No restrictions\".",

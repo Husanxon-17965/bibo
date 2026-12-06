@@ -16,52 +16,119 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
-/** Foreground service that listens for bus tones. Never records or saves audio: each block is analysed and dropped. */
+/**
+ * Foreground service that listens for bus tones. Never records or saves audio: each block is analysed and dropped.
+ *
+ * After a ride is paid the mic is turned off ("on board") while the service keeps running, so it may reopen
+ * the mic later from the background (a microphone service started on screen keeps that right).
+ */
 class BiboService : Service() {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var listening = false
+    private var started = false
     private var thread: Thread? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var blockCount = 0
+    private var silenceWarned = false
+
+    /** The bus we paid for, when the mic was turned back on automatically (not by the user). */
+    private var autoResumedFor: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        current = this
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Notifications.ensureChannels(this)
         try {
             val type = if (Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
-            ServiceCompat.startForeground(this, Notifications.ID_SERVICE, Notifications.service(this), type)
+            ServiceCompat.startForeground(this, Notifications.ID_SERVICE, Notifications.service(this, AppState.onBoardBus), type)
         } catch (e: Exception) {
             AppState.error = "Couldn't start listening: ${e.message}"
             stopSelf()
             return START_NOT_STICKY
         }
-        if (!listening) {
-            listening = true
-            val pm = getSystemService(POWER_SERVICE) as PowerManager
-            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bibo:listen").apply {
-                acquire(6 * 60 * 60 * 1000L)
-            }
-            thread = Thread({ listenLoop() }, "bibo-listen").also { it.start() }
+        if (!started) {
+            started = true
             AppState.running = true
             AppState.error = null
+            startMic()
         }
         // Not sticky: a microphone service restarted in the background would hear only silence.
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        if (current === this) current = null
+        stopMic()
+        OnBoardTriggers.stop(this)
+        AppState.onBoardBus = null
+        AppState.running = false
+        started = false
+        super.onDestroy()
+    }
+
+    // ---------- on board: mic off after paying ----------
+
+    /** Called after a ride is paid. Turns the mic off until the passenger gets off. */
+    fun goOnBoard(busId: String) {
+        val store = Store(this)
+        if (!store.micOffAfterPay) return
+        autoResumedFor = null
+        stopMic()
+        AppState.onBoardBus = busId
+        AppState.onBoardSince = SystemClock.elapsedRealtime()
+        refreshNotification()
+        OnBoardTriggers.start(this, store.resumeAfterMin)
+    }
+
+    /** Turns the mic back on. manual = the passenger said "I got off". */
+    fun resumeListening(manual: Boolean) {
+        val bus = AppState.onBoardBus ?: return
+        AppState.onBoardBus = null
+        autoResumedFor = if (manual) null else bus
+        OnBoardTriggers.stop(this)
+        BusGate.onMicRestart()
+        startMic()
+        refreshNotification()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun refreshNotification() {
+        try {
+            NotificationManagerCompat.from(this).notify(Notifications.ID_SERVICE, Notifications.service(this, AppState.onBoardBus))
+        } catch (e: SecurityException) {
+            // notifications are off; the service keeps working
+        }
+    }
+
+    // ---------- mic ----------
+
+    private fun startMic() {
+        if (listening) return
+        listening = true
+        silenceWarned = false
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bibo:listen").apply {
+            acquire(6 * 60 * 60 * 1000L)
+        }
+        thread = Thread({ listenLoop() }, "bibo-listen").also { it.start() }
+    }
+
+    private fun stopMic() {
         listening = false
         thread?.join(1000)
         thread = null
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
-        AppState.running = false
         AppState.readings = emptyList()
-        super.onDestroy()
     }
 
     private fun listenLoop() {
@@ -76,6 +143,7 @@ class BiboService : Service() {
         }
         val detector = ToneDetector(Buses.all)
         val block = ShortArray(DetectionConfig.BLOCK_SIZE)
+        var zeroBlocks = 0
         try {
             rec.startRecording()
             loop@ while (listening) {
@@ -89,6 +157,9 @@ class BiboService : Service() {
                     }
                     off += r
                 }
+                // Android hands a background app pure zeros when it isn't allowed to use the mic.
+                zeroBlocks = if (block.all { it.toInt() == 0 }) zeroBlocks + 1 else 0
+                if (zeroBlocks == DetectionConfig.WINDOW_BLOCKS) main.post { onMicSilenced() }
                 val readings = detector.process(block)
                 main.post { onReadings(readings) }
             }
@@ -108,10 +179,24 @@ class BiboService : Service() {
         if (!listening) return
         val now = SystemClock.elapsedRealtime()
         for (r in readings) {
+            if (!listening) return
+            val auto = autoResumedFor
+            if (auto != null && !BusGate.isBlocked(auto)) autoResumedFor = null
+            if (auto != null && r.busId == auto && r.detected && BusGate.isBlocked(auto)) {
+                // Mic came back on by itself but we still hear the bus we paid for: still on board.
+                goOnBoard(auto)
+                return
+            }
             val bus = BusGate.update(r, now)
             if (bus != null) Payments.onBusDetected(this, bus)
         }
         if (blockCount++ % 4 == 0) AppState.readings = readings
+    }
+
+    private fun onMicSilenced() {
+        if (silenceWarned || !listening) return
+        silenceWarned = true
+        Notifications.showMicBlocked(this)
     }
 
     private fun fail(message: String) {
@@ -148,5 +233,11 @@ class BiboService : Service() {
             }
         }
         return null
+    }
+
+    companion object {
+        /** The running service, if any. Main thread only. */
+        var current: BiboService? = null
+            private set
     }
 }

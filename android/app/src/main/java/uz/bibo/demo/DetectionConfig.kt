@@ -26,5 +26,8 @@ object DetectionConfig {
     /** After a ride is paid or declined, ignore that bus until its tone has been silent this long. */
     const val SILENCE_TO_REARM_MS = 60_000L
 
+    /** After paying, ignore "walking" / "left vehicle" for this long (walking to a seat). */
+    const val MIN_ON_BOARD_MS = 2 * 60_000L
+
     val WINDOW_BLOCKS: Int = ceil(WINDOW_SECONDS * SAMPLE_RATE / BLOCK_SIZE).toInt()
 }

@@ -68,6 +68,7 @@ object Payments {
         AppState.changed()
         val hint = Fares.nextHint(updated, store.dayPassDate, System.currentTimeMillis())
         Notifications.showPaid(ctx, bus, ride, hint, withDispute = store.autoPay)
+        BiboService.current?.goOnBoard(bus.id)
         return true
     }
 
@@ -89,6 +90,8 @@ object Payments {
         store.saveRides(rides.map { if (it.id == rideId) it.copy(refunded = true) else it })
         store.balance = store.balance + ride.total
         Notifications.cancelRide(context, ride.busId)
+        // Disputing the ride we are on means we are not on that bus: listen again.
+        if (AppState.onBoardBus == ride.busId) BiboService.current?.resumeListening(manual = true)
         AppState.changed()
     }
 }

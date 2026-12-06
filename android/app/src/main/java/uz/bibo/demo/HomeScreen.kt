@@ -100,11 +100,16 @@ private fun BiboCard(store: Store) {
     val start = rememberBiboStarter()
     val running = AppState.running
     val killed = store.biboOn && !running
+    val onBoard = AppState.onBoardBus
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 SectionTitle("BIBO")
                 when {
+                    running && onBoard != null -> {
+                        Text("On board Bus #$onBoard · Mic off", color = successColor(), fontWeight = FontWeight.Medium)
+                        Text("The mic turns back on when you get off.", color = muted(), fontSize = 13.sp)
+                    }
                     running -> Text("Listening for buses", color = successColor(), fontWeight = FontWeight.Medium)
                     killed -> Text(
                         "Paused, tap to resume",
@@ -115,6 +120,9 @@ private fun BiboCard(store: Store) {
                 }
             }
             Switch(checked = running, onCheckedChange = { on -> if (on) start() else BiboControl.stop(ctx) })
+        }
+        if (running && onBoard != null) {
+            SecondaryButton("I got off", { BiboService.current?.resumeListening(manual = true) })
         }
         if (running && !Notifications.canShowPayments(ctx)) {
             Text("Notifications are off, so BIBO can't ask you to pay.", color = MaterialTheme.colorScheme.error, fontSize = 14.sp)

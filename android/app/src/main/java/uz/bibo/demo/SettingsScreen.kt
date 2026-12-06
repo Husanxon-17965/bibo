@@ -41,6 +41,31 @@ fun SettingsScreen(onSignalTest: () -> Unit) {
         }
 
         Panel {
+            SectionTitle("After paying")
+            ChoiceRow("Turn the mic off until I get off", "Saves battery. BIBO notices when you get off the bus.", store.micOffAfterPay) {
+                store.micOffAfterPay = true; AppState.changed()
+            }
+            ChoiceRow("Keep listening", "The mic stays on the whole time BIBO is on.", !store.micOffAfterPay) {
+                store.micOffAfterPay = false
+                BiboService.current?.resumeListening(manual = true)
+                AppState.changed()
+            }
+            if (store.micOffAfterPay) {
+                Text("If BIBO can't tell you got off, turn the mic back on after:", color = muted())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(1 to "1 min", 15 to "15 min", 30 to "30 min").forEach { (min, label) ->
+                        FilterChip(
+                            selected = store.resumeAfterMin == min,
+                            onClick = { store.resumeAfterMin = min; AppState.changed() },
+                            label = { Text(label) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        Panel {
             SectionTitle("Auto-confirm")
             Text("If you don't answer the notification, pay after:", color = muted())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -59,6 +84,7 @@ fun SettingsScreen(onSignalTest: () -> Unit) {
             SectionTitle("Setup checks")
             CheckRow("Microphone", micGranted(ctx), "Allow") { openAppSettings(ctx) }
             CheckRow("Notifications", Notifications.canShowPayments(ctx), "Turn on") { openNotificationSettings(ctx) }
+            CheckRow("Physical activity", OnBoardTriggers.activityAllowed(ctx), "Allow") { openAppSettings(ctx) }
             CheckRow("Background activity", batteryUnrestricted(ctx), "Allow") { openBatterySettings(ctx) }
             Text(
                 "On Xiaomi, Samsung, Honor and some other phones, also set BIBO's battery usage to \"No restrictions\".",
@@ -121,9 +147,16 @@ fun SignalTestScreen(onBack: () -> Unit) {
         BackRow("Signal test", onBack)
         Panel {
             Text(
-                if (AppState.running) "Listening · Mic source: ${AppState.audioSource}" else "BIBO is paused",
+                when {
+                    AppState.running && AppState.onBoardBus != null -> "On board Bus #${AppState.onBoardBus} · Mic off"
+                    AppState.running -> "Listening · Mic source: ${AppState.audioSource}"
+                    else -> "BIBO is paused"
+                },
                 fontWeight = FontWeight.Medium,
             )
+            if (AppState.running && AppState.onBoardBus != null) {
+                SecondaryButton("I got off", { BiboService.current?.resumeListening(manual = true) })
+            }
             if (!AppState.running) PrimaryButton("Turn on BIBO", start)
             AppState.error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
         }

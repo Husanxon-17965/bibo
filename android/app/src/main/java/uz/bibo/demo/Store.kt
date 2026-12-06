@@ -104,6 +104,16 @@ class Store(context: Context) {
         get() = p.getString("cardName", "") ?: ""
         set(v) = p.edit().putString("cardName", v).apply()
 
+    /** Turn the mic off after paying, until the passenger gets off. */
+    var micOffAfterPay: Boolean
+        get() = p.getBoolean("micOffAfterPay", true)
+        set(v) = p.edit().putBoolean("micOffAfterPay", v).apply()
+
+    /** Fallback: turn the mic back on after this many minutes if we can't tell the passenger got off. */
+    var resumeAfterMin: Int
+        get() = p.getInt("resumeAfterMin", 30)
+        set(v) = p.edit().putInt("resumeAfterMin", v).apply()
+
     var biboOn: Boolean
         get() = p.getBoolean("biboOn", false)
         set(v) = p.edit().putBoolean("biboOn", v).apply()

@@ -110,6 +110,7 @@ fun rememberBiboStarter(onStarted: () -> Unit = {}): () -> Unit {
         {
             val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
+            if (Build.VERSION.SDK_INT >= 29) perms += Manifest.permission.ACTIVITY_RECOGNITION
             launcher.launch(perms.toTypedArray())
         }
     }

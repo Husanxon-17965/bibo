@@ -12,6 +12,10 @@ object AppState {
     var audioSource by mutableStateOf("")
     var error by mutableStateOf<String?>(null)
 
+    /** Bus we paid for and are riding; the mic is off until we get off. Null = listening. */
+    var onBoardBus by mutableStateOf<String?>(null)
+    var onBoardSince = 0L
+
     /** Bumped whenever stored data changes, so the UI re-reads the Store. */
     var dataVersion by mutableIntStateOf(0)
 

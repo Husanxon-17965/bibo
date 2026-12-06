@@ -29,6 +29,17 @@ object BusGate {
         lastHeard[id] = SystemClock.elapsedRealtime()
     }
 
+    fun isBlocked(id: String) = state[id] == State.BLOCKED
+
+    /**
+     * The mic was off, so silence was never measured. Restart the 60 s silence count for blocked buses,
+     * otherwise the bus we are still riding would charge again the moment the mic comes back.
+     */
+    fun onMicRestart() {
+        val now = SystemClock.elapsedRealtime()
+        state.filterValues { it == State.BLOCKED }.keys.forEach { lastHeard[it] = now }
+    }
+
     fun label(id: String): String = when (state[id] ?: State.IDLE) {
         State.IDLE -> "Ready"
         State.PENDING -> "Waiting for confirmation"

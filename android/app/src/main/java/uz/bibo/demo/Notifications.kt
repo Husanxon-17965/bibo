@@ -60,15 +60,40 @@ object Notifications {
         )
     }
 
-    fun service(ctx: Context): Notification = NotificationCompat.Builder(ctx, CH_STATUS)
-        .setSmallIcon(R.drawable.ic_bus)
-        .setContentTitle("BIBO is on · Listening for buses")
-        .setContentText("Listens for the bus signal only. Never records audio.")
-        .setOngoing(true)
-        .setContentIntent(openApp(ctx))
-        .addAction(0, "Pause", action(ctx, ActionReceiver.PAUSE, ""))
-        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        .build()
+    const val ID_MIC_BLOCKED = 2
+
+    fun service(ctx: Context, onBoardBus: String? = null): Notification {
+        val b = NotificationCompat.Builder(ctx, CH_STATUS)
+            .setSmallIcon(R.drawable.ic_bus)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openApp(ctx))
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        if (onBoardBus == null) {
+            b.setContentTitle("BIBO is on · Listening for buses")
+                .setContentText("Listens for the bus signal only. Never records audio.")
+        } else {
+            b.setContentTitle("On board Bus #$onBoardBus · Mic off")
+                .setContentText("Paid. The mic turns back on when you get off.")
+                .addAction(0, "I got off", action(ctx, ActionReceiver.RESUME, ""))
+        }
+        b.addAction(0, "Pause", action(ctx, ActionReceiver.PAUSE, ""))
+        return b.build()
+    }
+
+    /** Android is giving us silence (app in background without mic access). Opening the app fixes it. */
+    fun showMicBlocked(ctx: Context) {
+        val n = NotificationCompat.Builder(ctx, CH_PAY)
+            .setSmallIcon(R.drawable.ic_bus)
+            .setContentTitle("BIBO can't hear the bus")
+            .setContentText("Open BIBO to turn listening back on.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(openApp(ctx))
+            .setAutoCancel(true)
+            .build()
+        notify(ctx, ID_MIC_BLOCKED, n)
+    }
 
     fun showAsk(ctx: Context, bus: Bus, q: Quote, companions: Int, detectedAt: Long) {
         val text = "${bus.route}. Pay for this ride?"
