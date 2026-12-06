@@ -137,6 +137,11 @@
   .extras { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
   @media (max-width: 720px) { .extras { grid-template-columns: 1fr; } }
 
+  /* Smart listening */
+  .state { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--muted); }
+  .dot.on { background: var(--success); border-color: var(--success); }
+
   /* Try */
   .try { background: var(--tint); border-radius: 28px; padding: 40px; display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .try h2 { margin-bottom: 6px; }
@@ -308,6 +313,46 @@
         <div class="card">
           <h3 style="margin-top:0">Refunds with one tap</h3>
           <p>Charged for the wrong bus? Dispute any ride from your history and the money comes straight back.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="smart">
+    <div class="wrap">
+      <p class="eyebrow">Smart listening</p>
+      <h2>The mic is off while you ride</h2>
+      <p class="lead">BIBO doesn't listen all day. Once your ride is paid, the microphone switches off, and it comes back on only when you get off the bus.</p>
+      <div class="grid-4 timeline">
+        <div class="card">
+          <div class="state"><span class="dot on" aria-hidden="true"></span>Mic on</div>
+          <h3>Waiting for a bus</h3>
+          <p>BIBO listens for the bus signal, and only for that.</p>
+        </div>
+        <div class="card">
+          <div class="state"><span class="dot on" aria-hidden="true"></span>Mic on</div>
+          <h3>You board and confirm</h3>
+          <p>The doors close, your phone hears the bus, and you tap Confirm.</p>
+        </div>
+        <div class="card">
+          <div class="state"><span class="dot" aria-hidden="true"></span>Mic off</div>
+          <h3>On board</h3>
+          <p>You've paid, so there's nothing left to hear. The mic stays off for the whole ride.</p>
+        </div>
+        <div class="card">
+          <div class="state"><span class="dot on" aria-hidden="true"></span>Mic on</div>
+          <h3>You get off</h3>
+          <p>Your phone notices you walking, and BIBO is ready for your next bus or transfer.</p>
+        </div>
+      </div>
+      <div class="extras">
+        <div class="card">
+          <h3 style="margin-top:0">Never charged twice</h3>
+          <p>When the mic comes back on, the bus you already paid for is ignored. If you're still on it, BIBO switches the mic off again.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Coming next</h3>
+          <p>A small Bluetooth beacon on each bus wakes BIBO only when a bus is near, so the mic stays off at home, at work and on the street.</p>
         </div>
       </div>
     </div>
